@@ -1,0 +1,8 @@
+packages:
+  - mini-program
+  - admin-web
+  - server
+
+# 仅批准构建链需要的安装脚本，不全局开启依赖脚本。
+onlyBuiltDependencies:
+  - esbuild

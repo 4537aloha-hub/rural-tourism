@@ -1,0 +1,11 @@
+pnpm-lock.yaml
+CODEX_PROMPT.md
+docs/乡村旅游智能推荐与生态评价小程序_技术设计文档.md
+node_modules/
+dist/
+unpackage/
+coverage/
+mini-program/index.html
+mini-program/manifest.json
+mini-program/uni.scss
+mini-program/uni.promisify.adaptor.js

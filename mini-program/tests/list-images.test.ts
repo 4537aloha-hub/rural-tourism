@@ -1,0 +1,894 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { createRenderer, defineComponent, h, nextTick, reactive, type Component } from 'vue';
+import { parse, compileScript } from 'vue/compiler-sfc';
+import ts from 'typescript';
+import { DEMO_VILLAGES } from '../mock/villages';
+import { ApiError } from '../utils/request';
+import { defaultPreferences } from '../config/tourism';
+import { PAGE_SNAPSHOT_TTL_MS } from '../utils/requestContext';
+
+// 实际SFC的内存宿主；不请求网络，不模拟微信图片解码或原生滚动几何。
+function component(path: string, overrides: Record<string, unknown> = {}) {
+	const filename = fileURLToPath(new URL(path, import.meta.url));
+	const { descriptor } = parse(readFileSync(filename, 'utf8'), { filename });
+	const script = compileScript(descriptor, {
+		id: '9b-test',
+		inlineTemplate: true,
+		templateOptions: {
+			compilerOptions: {
+				isCustomElement: (tag) =>
+					['image', 'view', 'text', 'button', 'input', 'scroll-view'].includes(tag),
+			},
+		},
+	});
+	const code = ts.transpileModule(script.content, {
+		compilerOptions: {
+			target: ts.ScriptTarget.ES2022,
+			module: ts.ModuleKind.CommonJS,
+			esModuleInterop: true,
+		},
+	}).outputText;
+	const localRequire = createRequire(filename);
+	const stub = defineComponent({
+		inheritAttrs: false,
+		setup:
+			(_props, { attrs }) =>
+			() =>
+				h('stub', attrs),
+	});
+	const result = { exports: {} as Record<string, unknown> };
+	new Function('require', 'module', 'exports', code)(
+		(name: string) => {
+			if (name in overrides) return overrides[name];
+			if (name.endsWith('/pageScope')) {
+				const helperPath = localRequire.resolve(name),
+					helper = { exports: {} };
+				const source = ts.transpileModule(readFileSync(helperPath, 'utf8'), {
+					compilerOptions: {
+						target: ts.ScriptTarget.ES2022,
+						module: ts.ModuleKind.CommonJS,
+						esModuleInterop: true,
+					},
+				}).outputText;
+				const helperRequire = createRequire(helperPath);
+				new Function('require', 'module', 'exports', source)(
+					(dependency: string) =>
+						dependency === '@dcloudio/uni-app'
+							? (overrides[dependency] ?? {})
+							: helperRequire(dependency),
+					helper,
+					helper.exports,
+				);
+				return helper.exports;
+			}
+			if (name === 'vue') return { ...localRequire(name), vModelText: {} };
+			return name.endsWith('.vue') ? stub : localRequire(name);
+		},
+		result,
+		result.exports,
+	);
+	return result.exports.default as Component;
+}
+interface Node {
+	type: string;
+	text: string;
+	props: Record<string, unknown>;
+	children: Node[];
+	parent: Node | null;
+}
+const node = (type: string, text = ''): Node => ({
+	type,
+	text,
+	props: {},
+	children: [],
+	parent: null,
+});
+function mount(component: Component, props: Record<string, unknown> = {}) {
+	const root = node('root');
+	const renderer = createRenderer<Node, Node>({
+		createElement: (tag) => node(tag),
+		createText: (text) => node('#text', text),
+		createComment: (text) => node('#comment', text),
+		setText: (target, text) => {
+			target.text = text;
+		},
+		setElementText: (target, text) => {
+			target.text = text;
+			target.children = [];
+		},
+		patchProp: (target, key, _old, value) => {
+			target.props[key] = value;
+		},
+		parentNode: (target) => target.parent,
+		nextSibling: (target) =>
+			target.parent?.children[target.parent.children.indexOf(target) + 1] ?? null,
+		insert: (target, parent, anchor) => {
+			if (target.parent)
+				target.parent.children.splice(target.parent.children.indexOf(target), 1);
+			const index = anchor ? parent.children.indexOf(anchor) : -1;
+			if (index < 0) parent.children.push(target);
+			else parent.children.splice(index, 0, target);
+			target.parent = parent;
+		},
+		insertStaticContent: (content, parent, anchor) => {
+			const target = node('#static', content.replace(/<[^>]*>/g, ''));
+			const index = anchor ? parent.children.indexOf(anchor) : -1;
+			if (index < 0) parent.children.push(target);
+			else parent.children.splice(index, 0, target);
+			target.parent = parent;
+			return [target, target];
+		},
+		remove: (target) => {
+			if (target.parent)
+				target.parent.children.splice(target.parent.children.indexOf(target), 1);
+			target.parent = null;
+		},
+	});
+	const app = renderer.createApp({ render: () => h(component, props) });
+	for (const tag of ['scroll-view', 'picker', 'map'])
+		app.component(
+			tag,
+			defineComponent({
+				setup:
+					(_props, { slots }) =>
+					() =>
+						h(tag, null, slots.default?.()),
+			}),
+		);
+	app.mount(root);
+	return { root, close: () => app.unmount() };
+}
+const nodes = (root: Node): Node[] => [root, ...root.children.flatMap(nodes)];
+const text = (root: Node) =>
+	nodes(root)
+		.filter((n) => n.type !== '#comment')
+		.map((n) => n.text)
+		.join('');
+async function flush() {
+	for (let i = 0; i < 12; i++) await Promise.resolve();
+	await nextTick();
+}
+
+test('实际图片组件：NULL/空地址不发图片请求；容器持续存在且默认懒加载', async () => {
+	const props = reactive({ src: null as string | null });
+	const ui = mount(component('../components/ContentImage.vue'), props);
+	assert.match(text(ui.root), /暂无图片/);
+	assert.ok(!nodes(ui.root).some((n) => n.type === 'image'));
+	props.src = 'authorized-test.jpg';
+	await flush();
+	assert.match(text(ui.root), /图片加载中/);
+	const image = nodes(ui.root).find((n) => n.type === 'image')!;
+	assert.equal(image.props['lazy-load'], true);
+	assert.equal(image.props.mode, 'aspectFill');
+	(image.props.onLoad as () => void)();
+	await flush();
+	assert.ok(!text(ui.root).includes('图片加载中'));
+	ui.close();
+});
+
+test('实际图片失败降级，不自动循环重试；切换图片地址后恢复加载状态', async () => {
+	const props = reactive({ src: 'failed.jpg', lazy: false });
+	const ui = mount(component('../components/ContentImage.vue'), props);
+	const image = nodes(ui.root).find((n) => n.type === 'image')!;
+	assert.equal(image.props['lazy-load'], false);
+	(image.props.onError as () => void)();
+	await flush();
+	assert.match(text(ui.root), /图片加载失败/);
+	assert.ok(!nodes(ui.root).some((n) => n.type === 'image'));
+	props.src = 'replacement.jpg';
+	await flush();
+	assert.match(text(ui.root), /图片加载中/);
+	assert.equal(nodes(ui.root).find((n) => n.type === 'image')!.props.src, 'replacement.jpg');
+	ui.close();
+});
+
+test('实际全部乡村页：仅首分页、连续触底只追加一次，返回不注册自动刷新', async () => {
+	let onLoad!: (query: Record<string, string>) => void;
+	let bottom!: () => void;
+	let unload!: () => void;
+	const calls: number[] = [];
+	const data = Array.from({ length: 25 }, (_, i) => ({ ...DEMO_VILLAGES[0]!, id: i + 1 }));
+	const ui = mount(
+		component('../pages-sub/village/list.vue', {
+			'@dcloudio/uni-app': {
+				onLoad: (fn: typeof onLoad) => {
+					onLoad = fn;
+				},
+				onReachBottom: (fn: typeof bottom) => {
+					bottom = fn;
+				},
+				onUnload: (fn: typeof unload) => {
+					unload = fn;
+				},
+			},
+			'../../api/tourism': {
+				tourismApi: {
+					villagesPage: async (page: number, size: number) => {
+						calls.push(page);
+						return {
+							items: data.slice((page - 1) * size, page * size),
+							total: data.length,
+						};
+					},
+				},
+			},
+		}),
+	);
+	onLoad({});
+	await flush();
+	assert.deepEqual(calls, [1]);
+	assert.equal(nodes(ui.root).filter((n) => n.props.village).length, 12);
+	bottom();
+	bottom();
+	await flush();
+	assert.deepEqual(calls, [1, 2]);
+	assert.equal(nodes(ui.root).filter((n) => n.props.village).length, 24);
+	assert.deepEqual(
+		nodes(ui.root)
+			.filter((n) => n.props.village)
+			.map((n) => (n.props.village as { id: number }).id),
+		data.slice(0, 24).map((v) => v.id),
+	);
+	unload();
+	ui.close();
+});
+
+test('实际推荐页：只渲染首8条，展开保持后端顺序，返回保留展开且不重发推荐', async () => {
+	let show!: () => void;
+	let calls = 0;
+	const villages = Array.from({ length: 20 }, (_, i) => ({ ...DEMO_VILLAGES[0]!, id: i + 1 }));
+	const items = villages.map((v) => ({ villageId: v.id, totalScore: 90 - v.id }));
+	const preferences = { tagIds: [], origin: null };
+	const ui = mount(
+		component('../pages/recommend/index.vue', {
+			'@dcloudio/uni-app': {
+				onShow: (fn: typeof show) => {
+					show = fn;
+				},
+			},
+			'../../stores/session': {
+				useSessionStore: () =>
+					reactive({ preferences, ensureReady: async () => {}, discovery: null }),
+			},
+			'../../api/tourism': {
+				DATA_SOURCE: 'mock',
+				tourismApi: {
+					recommend: async () => {
+						calls++;
+						return {
+							villages,
+							items,
+							meta: { ruleVersion: 'test', excludedInsufficientData: 0 },
+						};
+					},
+				},
+			},
+		}),
+	);
+	show();
+	await flush();
+	assert.match(text(ui.root), /让风景，刚好适合你/);
+	assert.equal(nodes(ui.root).filter((n) => n.props.village).length, 8);
+	const more = nodes(ui.root).find((n) => typeof n.props.onMore === 'function')!;
+	(more.props.onMore as () => void)();
+	await flush();
+	assert.equal(nodes(ui.root).filter((n) => n.props.village).length, 16);
+	show();
+	await flush();
+	assert.equal(calls, 1);
+	assert.deepEqual(
+		nodes(ui.root)
+			.filter((n) => n.props.village)
+			.map((n) => (n.props.village as { id: number }).id),
+		villages.slice(0, 16).map((v) => v.id),
+	);
+	ui.close();
+});
+
+test('实际地图页首批最多20条；不自动生成推荐，批次替换且无NULL假标记，返回不全量刷新', async () => {
+	let show!: () => void;
+	let hide!: () => void;
+	let recommendations = 0;
+	const calls: number[] = [];
+	const villages = Array.from({ length: 41 }, (_, i) => ({
+		...DEMO_VILLAGES[0]!,
+		id: i + 1,
+		coordinates: i < 5 ? null : { longitude: 120, latitude: 30 },
+	}));
+	const ui = mount(
+		component('../pages/map/index.vue', {
+			'@dcloudio/uni-app': {
+				onShow: (fn: typeof show) => {
+					show = fn;
+				},
+				onHide: (fn: typeof hide) => {
+					hide = fn;
+				},
+			},
+			'../../stores/session': {
+				useSessionStore: () => ({
+					ensureReady: async () => {},
+					preferences: {},
+					authRevision: 0,
+				}),
+			},
+			'../../api/tourism': {
+				tourismApi: {
+					villagesPage: async (page: number, size: number) => {
+						calls.push(page);
+						return {
+							items: villages.slice((page - 1) * size, page * size),
+							total: villages.length,
+						};
+					},
+					recommend: async () => {
+						recommendations++;
+						return { items: [] };
+					},
+				},
+			},
+		}),
+	);
+	show();
+	await flush();
+	assert.deepEqual(calls, [1]);
+	assert.equal(recommendations, 0);
+	const map = () => nodes(ui.root).find((n) => n.type === 'map')!;
+	assert.equal((map().props.markers as unknown[]).length, 15);
+	assert.equal(map().props.onRegionchange, undefined);
+	const next = nodes(ui.root).find((n) => n.type === 'button' && text(n).includes('下一批'))!;
+	(next.props.onClick as () => void)();
+	(next.props.onClick as () => void)();
+	await flush();
+	assert.deepEqual(calls, [1, 2]);
+	const markers = map().props.markers as { id: number }[];
+	assert.equal(markers.length, 20);
+	assert.equal(markers[0]!.id, 21);
+	hide();
+	show();
+	await flush();
+	assert.deepEqual(calls, [1, 2]);
+	ui.close();
+});
+
+test('回滚后地图视野保护：有出发地仍可聚焦乡村，无位置记录不借用坐标或新增请求', async () => {
+	const hooks = pageHooks();
+	const host = globalThis as unknown as { uni?: unknown },
+		previous = host.uni;
+	const scrolls: string[] = [];
+	host.uni = { pageScrollTo: (options: { selector: string }) => scrolls.push(options.selector) };
+	let reads = 0;
+	const villages = [
+		{ ...DEMO_VILLAGES[0]!, id: 1, coordinates: { longitude: 120, latitude: 30 } },
+		{ ...DEMO_VILLAGES[1]!, id: 2, coordinates: { longitude: 121, latitude: 31 } },
+		{
+			...DEMO_VILLAGES[0]!,
+			id: 11,
+			name: '位置待核实乡村',
+			provenance: null,
+			sourceType: 'manual',
+			coordinates: null,
+		},
+	];
+	const ui = mount(
+		component('../pages/map/index.vue', {
+			'@dcloudio/uni-app': hooks.api,
+			'../../stores/session': {
+				useSessionStore: () => ({
+					authRevision: 0,
+					preferences: defaultPreferences(),
+					ensureReady: async () => {},
+				}),
+			},
+			'../../api/tourism': {
+				tourismApi: {
+					villagesPage: async () => {
+						reads++;
+						return { items: villages, total: 3 };
+					},
+				},
+			},
+		}),
+	);
+	try {
+		hooks.fire('show');
+		await flush();
+		const map = () => nodes(ui.root).find((n) => n.type === 'map')!;
+		const picker = nodes(ui.root).find((n) => n.type === 'picker')!;
+		(picker.props.onChange as (e: { detail: { value: number } }) => void)({
+			detail: { value: 0 },
+		});
+		await flush();
+		(map().props.onMarkertap as (e: { detail: { markerId: number } }) => void)({
+			detail: { markerId: 2 },
+		});
+		await flush();
+		assert.equal(map().props.longitude, 121);
+		assert.equal(map().props.latitude, 31);
+		const markers = map().props.markers as {
+			id: number;
+			width: number;
+			callout: { content: string; display: string };
+		}[];
+		assert.equal(markers.length, 2);
+		assert.equal(markers.find((m) => m.id === 2)!.callout.display, 'ALWAYS');
+		assert.equal(markers.find((m) => m.id === 1)!.callout.display, 'ALWAYS');
+		assert.equal(markers.find((m) => m.id === 2)!.width, 26);
+		assert.match(markers[1]!.callout.content, /示例位置/);
+		const row = nodes(ui.root).find(
+			(n) => String(n.props.class).includes('map-item') && text(n).includes('位置待核实乡村'),
+		)!;
+		(row.props.onClick as () => void)();
+		await flush();
+		assert.equal(map().props.longitude, 121);
+		assert.equal(map().props.latitude, 31);
+		assert.match(text(ui.root), /位置待核实/);
+		assert.match(text(ui.root), /生态数据不足/);
+		assert.match(text(ui.root), /未提供位置/);
+		assert.equal(scrolls.length, 0);
+		assert.equal(reads, 1);
+	} finally {
+		ui.close();
+		host.uni = previous;
+	}
+});
+
+test('回滚后地图失败可重试；全批NULL坐标不生成底图中心或假标记，列表仍可选中', async () => {
+	const hooks = pageHooks();
+	const host = globalThis as unknown as { uni?: unknown },
+		previous = host.uni;
+	host.uni = { pageScrollTo: () => {} };
+	let reads = 0;
+	const village = { ...DEMO_VILLAGES[0]!, id: 11, coordinates: null };
+	const ui = mount(
+		component('../pages/map/index.vue', {
+			'@dcloudio/uni-app': hooks.api,
+			'../../stores/session': { useSessionStore: () => ({ authRevision: 0 }) },
+			'../../api/tourism': {
+				tourismApi: {
+					villagesPage: async () => {
+						if (++reads === 1) throw new Error('暂时无法连接服务，请重试');
+						return { items: [village], total: 1 };
+					},
+				},
+			},
+		}),
+	);
+	try {
+		hooks.fire('show');
+		await flush();
+		const feedback = nodes(ui.root).find((n) => n.props.error === '暂时无法连接服务，请重试')!;
+		(feedback.props.onAction as () => void)();
+		await flush();
+		assert.equal(reads, 2);
+		assert.equal(
+			nodes(ui.root).some((n) => n.type === 'map'),
+			false,
+		);
+		assert.match(text(ui.root), /未提供位置，待核实后显示乡村地图/);
+		const row = nodes(ui.root).find((n) => String(n.props.class) === 'map-item')!;
+		(row.props.onClick as () => void)();
+		await flush();
+		assert.match(text(ui.root), /查看乡村详情/);
+		assert.equal(
+			nodes(ui.root).some((n) => n.type === 'map'),
+			false,
+		);
+	} finally {
+		ui.close();
+		host.uni = previous;
+	}
+});
+
+test('回滚后个人中心复用原导航；同步/退出及A到B统计随账号更新', async () => {
+	const hooks = pageHooks();
+	const host = globalThis as unknown as { uni?: unknown },
+		previous = host.uni;
+	const navigations: string[] = [],
+		refreshes: boolean[] = [];
+	host.uni = { pageScrollTo: () => {} };
+	const profile = (id: number) => ({
+		id,
+		nickname: `游客${id}`,
+		authMode: 'demo' as const,
+		role: 'tourist' as const,
+	});
+	const session = reactive({
+		authRevision: 0,
+		user: profile(1) as ReturnType<typeof profile> | null,
+		favoriteIds: [11, 12],
+		history: [{ villageId: 11, viewedAt: '2026-10-17' }],
+		preferences: defaultPreferences(),
+		remoteLoading: false,
+		remoteError: '',
+		storageWarning: '',
+		ensureReady: async () => {},
+		refreshRemote: async (force: boolean) => {
+			refreshes.push(force);
+		},
+		logout: () => {},
+	});
+	session.logout = () => {
+		session.authRevision++;
+		session.user = null;
+		session.favoriteIds = [];
+		session.history = [];
+		session.preferences = defaultPreferences();
+	};
+	const ui = mount(
+		component('../pages/user/index.vue', {
+			'@dcloudio/uni-app': hooks.api,
+			'../../api/runtime': { DATA_SOURCE: 'api', AUTH_MODE: 'demo' },
+			'../../stores/session': { useSessionStore: () => session },
+			'../../utils/navigation': Object.fromEntries(
+				[
+					'openFavorites',
+					'openHistory',
+					'openPreferences',
+					'openTrips',
+					'openRecommendationHistory',
+				].map((name) => [name, () => navigations.push(name)]),
+			),
+		}),
+	);
+	const statValues = () =>
+		nodes(ui.root)
+			.filter((n) => String(n.props.class).split(' ').includes('stat-number'))
+			.map(text);
+	try {
+		hooks.fire('show');
+		await flush();
+		assert.match(text(ui.root), /游客1/);
+		assert.match(text(ui.root), /开发演示/);
+		assert.deepEqual(statValues(), ['2', '1', '0']);
+		assert.equal(
+			nodes(ui.root).some((n) => n.type === 'button' && text(n).includes('退出当前账号')),
+			true,
+		);
+		const stats = nodes(ui.root).find((n) => String(n.props.class) === 'stats')!;
+		for (const item of stats.children.filter((n) => typeof n.props.onClick === 'function'))
+			(item.props.onClick as () => void)();
+		assert.deepEqual(navigations, ['openFavorites', 'openHistory', 'openPreferences']);
+		assert.deepEqual(refreshes, [false]);
+		const refresh = nodes(ui.root).find(
+			(n) => n.type === 'button' && text(n).includes('立即同步账号资料'),
+		)!;
+		(refresh.props.onClick as () => void)();
+		await flush();
+		assert.deepEqual(refreshes, [false, true]);
+		session.remoteLoading = true;
+		await flush();
+		assert.equal(refresh.props.disabled, true);
+		assert.deepEqual(statValues(), ['2', '1', '0']);
+		session.remoteLoading = false;
+		(
+			nodes(ui.root).find((n) => n.type === 'button' && text(n).includes('退出当前账号'))!
+				.props.onClick as () => void
+		)();
+		await flush();
+		assert.deepEqual(statValues(), ['0', '0', '0']);
+		assert.doesNotMatch(text(ui.root), /游客1/);
+		session.user = profile(2);
+		session.favoriteIds = [15];
+		session.authRevision++;
+		await flush();
+		assert.match(text(ui.root), /游客2/);
+		assert.deepEqual(statValues(), ['1', '0', '0']);
+		session.remoteError = '账号暂时无法同步，请重试';
+		await flush();
+		assert.match(text(ui.root), /账号暂时无法同步，请重试/);
+	} finally {
+		ui.close();
+		host.uni = previous;
+	}
+});
+
+test('回滚后本地演示个人中心保留真实0统计和偏好空状态，不出现账号同步操作', async () => {
+	const ui = mount(
+		component('../pages/user/index.vue', {
+			'@dcloudio/uni-app': pageHooks().api,
+			'../../api/runtime': { DATA_SOURCE: 'mock', AUTH_MODE: 'demo' },
+			'../../stores/session': {
+				useSessionStore: () =>
+					reactive({
+						authRevision: 0,
+						user: null,
+						favoriteIds: [],
+						history: [],
+						preferences: defaultPreferences(),
+						remoteLoading: false,
+						remoteError: '',
+						storageWarning: '',
+					}),
+			},
+		}),
+	);
+	try {
+		assert.match(text(ui.root), /本地演示身份/);
+		assert.match(text(ui.root), /还没有设置旅游兴趣/);
+		assert.deepEqual(
+			nodes(ui.root)
+				.filter((n) => String(n.props.class).split(' ').includes('stat-number'))
+				.map(text),
+			['0', '0', '0'],
+		);
+		assert.doesNotMatch(text(ui.root), /刷新账号资料/);
+	} finally {
+		ui.close();
+	}
+});
+
+test('实际收藏组件只读取选定ID的当前12条；404可跳过且继续下一页，不调用全量乡村', async () => {
+	let show!: () => void;
+	const calls: number[] = [];
+	const session = reactive({
+		favoriteIds: Array.from({ length: 14 }, (_, i) => i + 1),
+		history: [],
+		ensureReady: async () => {},
+	});
+	const ui = mount(
+		component('../components/SavedVillages.vue', {
+			'@dcloudio/uni-app': {
+				onShow: (fn: typeof show) => {
+					show = fn;
+				},
+			},
+			'../stores/session': { useSessionStore: () => session },
+			'../api/runtime': { DATA_SOURCE: 'mock' },
+			'../api/tourism': {
+				tourismApi: {
+					village: async (id: number) => {
+						calls.push(id);
+						if (id === 14) throw new ApiError('未找到', 404);
+						return { ...DEMO_VILLAGES[0]!, id };
+					},
+				},
+			},
+		}),
+		{ collection: 'favorites' },
+	);
+	show();
+	await new Promise((resolve) => setImmediate(resolve));
+	await flush();
+	assert.equal(calls.length, 12);
+	assert.equal(calls[0], 14);
+	assert.equal(nodes(ui.root).filter((n) => n.props.village).length, 11);
+	const more = nodes(ui.root).find((n) => typeof n.props.onMore === 'function')!;
+	(more.props.onMore as () => void)();
+	await new Promise((resolve) => setImmediate(resolve));
+	await flush();
+	assert.equal(calls.length, 14);
+	assert.equal(nodes(ui.root).filter((n) => n.props.village).length, 13);
+	ui.close();
+});
+
+function pageHooks() {
+	const callbacks: Record<'show' | 'hide' | 'unload', (() => void)[]> = {
+		show: [],
+		hide: [],
+		unload: [],
+	};
+	return {
+		api: {
+			onShow: (fn: () => void) => callbacks.show.push(fn),
+			onHide: (fn: () => void) => callbacks.hide.push(fn),
+			onUnload: (fn: () => void) => callbacks.unload.push(fn),
+		},
+		fire: (name: keyof typeof callbacks) => callbacks[name].forEach((fn) => fn()),
+	};
+}
+function delayed<T>() {
+	let resolve!: (value: T) => void;
+	const promise = new Promise<T>((done) => {
+		resolve = done;
+	});
+	return { promise, resolve };
+}
+
+test('9C实际首页：重复onShow不重复预览，隐藏后迟到响应不更新页面，返回重新读取', async () => {
+	const hooks = pageHooks();
+	let reads = 0,
+		previews = 0;
+	const response = { items: [], villages: [], meta: {} };
+	const waiting = delayed<typeof response>();
+	const ui = mount(
+		component('../pages/index/index.vue', {
+			'@dcloudio/uni-app': hooks.api,
+			'../../stores/session': {
+				useSessionStore: () =>
+					reactive({
+						authRevision: 0,
+						preferences: defaultPreferences(),
+						ensureReady: async () => {},
+					}),
+			},
+			'../../api/tourism': {
+				tourismApi: {
+					villagesPage: async () => {
+						reads++;
+						return { items: DEMO_VILLAGES.slice(0, 6), total: 10 };
+					},
+					recommendPreview: async () => {
+						previews++;
+						return waiting.promise;
+					},
+					recommend: async () => {
+						throw new Error('自动首页不允许保存历史');
+					},
+				},
+			},
+		}),
+	);
+	hooks.fire('show');
+	hooks.fire('show');
+	await flush();
+	assert.equal(reads, 1);
+	assert.equal(previews, 1);
+	hooks.fire('hide');
+	const afterHide = text(ui.root);
+	waiting.resolve(response);
+	await flush();
+	assert.equal(text(ui.root), afterHide);
+	assert.equal(nodes(ui.root).filter((n) => n.props.village).length, 0);
+	hooks.fire('show');
+	await flush();
+	assert.equal(reads, 2);
+	assert.equal(previews, 2);
+	assert.ok(nodes(ui.root).some((n) => n.props.village));
+	ui.close();
+});
+
+test('回滚后首页生态友好列表：无有效评分时不生成高分卡片或占位评分', async () => {
+	const hooks = pageHooks();
+	const village = structuredClone(DEMO_VILLAGES[0]!);
+	village.sourceType = 'manual';
+	village.environment.sourceType = 'manual';
+	village.environment.status = 'insufficient-data';
+	village.environment.totalScore = null;
+	village.environment.missingItems = [
+		'air',
+		'water',
+		'soil',
+		'ecology',
+		'garbage',
+		'agriculture',
+	];
+	const ui = mount(
+		component('../pages/index/index.vue', {
+			'@dcloudio/uni-app': hooks.api,
+			'../../stores/session': {
+				useSessionStore: () =>
+					reactive({
+						authRevision: 0,
+						preferences: defaultPreferences(),
+						ensureReady: async () => {},
+					}),
+			},
+			'../../api/tourism': {
+				tourismApi: {
+					villagesPage: async () => ({ items: [village], total: 1 }),
+					recommendPreview: async () => ({ items: [], villages: [], meta: {} }),
+				},
+			},
+		}),
+	);
+	hooks.fire('show');
+	await flush();
+	assert.match(text(ui.root), /当前精选中的生态友好乡村/);
+	assert.equal(nodes(ui.root).filter((n) => n.props.village).length, 0);
+	assert.doesNotMatch(text(ui.root), /生态参考\s+\d/);
+	ui.close();
+});
+
+test('9C实际推荐历史：A迟到结果/finally不影响B，卸载后的结果不更新页面', async () => {
+	const hooks = pageHooks();
+	const session = reactive({
+		authRevision: 0,
+		user: { id: 1 },
+		ensureReady: async () => {},
+		handleRemoteError: () => {},
+	});
+	const run = (id: number, rule: string) => ({
+		id,
+		createdAt: '2026-10-16',
+		items: [],
+		meta: { ruleVersion: rule },
+		input: { preferences: defaultPreferences() },
+	});
+	const waiting = [
+		delayed<{ items: ReturnType<typeof run>[]; total: number }>(),
+		delayed<{ items: ReturnType<typeof run>[]; total: number }>(),
+		delayed<{ items: ReturnType<typeof run>[]; total: number }>(),
+	];
+	let calls = 0;
+	const ui = mount(
+		component('../pages-sub/recommendation/history.vue', {
+			'@dcloudio/uni-app': hooks.api,
+			'../../api/runtime': { DATA_SOURCE: 'api' },
+			'../../stores/session': { useSessionStore: () => session },
+			'../../api/travel': { travelApi: { runs: async () => waiting[calls++]!.promise } },
+		}),
+	);
+	hooks.fire('show');
+	await flush();
+	session.user.id = 2;
+	session.authRevision++;
+	await flush();
+	assert.equal(calls, 2);
+	waiting[0]!.resolve({ items: [run(1, 'A-secret')], total: 1 });
+	await flush();
+	assert.ok(nodes(ui.root).some((n) => n.props.loading === true));
+	assert.ok(!text(ui.root).includes('A-secret'));
+	waiting[1]!.resolve({ items: [run(2, 'B-rule')], total: 1 });
+	await flush();
+	assert.match(text(ui.root), /B-rule/);
+	assert.ok(!text(ui.root).includes('A-secret'));
+	hooks.fire('show');
+	await flush();
+	hooks.fire('unload');
+	const closed = text(ui.root);
+	waiting[2]!.resolve({ items: [run(3, 'late-unload')], total: 1 });
+	await flush();
+	assert.equal(text(ui.root), closed);
+	ui.close();
+});
+
+test('9C推荐快照超期不静默当作最新，也不自动重放写历史请求；主动刷新后恢复', async () => {
+	const original = Date.now;
+	let now = 10000;
+	Date.now = () => now;
+	const hooks = pageHooks();
+	let calls = 0;
+	const preferences = defaultPreferences();
+	const ui = mount(
+		component('../pages/recommend/index.vue', {
+			'@dcloudio/uni-app': hooks.api,
+			'../../stores/session': {
+				useSessionStore: () =>
+					reactive({
+						authRevision: 0,
+						preferences,
+						ensureReady: async () => {},
+						discovery: null,
+					}),
+			},
+			'../../api/tourism': {
+				DATA_SOURCE: 'mock',
+				tourismApi: {
+					recommend: async () => {
+						calls++;
+						return {
+							items: [],
+							villages: [],
+							meta: { ruleVersion: 'test', excludedInsufficientData: 0 },
+						};
+					},
+				},
+			},
+		}),
+	);
+	try {
+		hooks.fire('show');
+		await flush();
+		assert.equal(calls, 1);
+		hooks.fire('hide');
+		now += PAGE_SNAPSHOT_TTL_MS;
+		hooks.fire('show');
+		await flush();
+		assert.equal(calls, 1);
+		assert.ok(nodes(ui.root).some((n) => String(n.props.error).includes('过期')));
+		const button = nodes(ui.root).find(
+			(n) => n.type === 'button' && text(n).includes('重新生成推荐'),
+		)!;
+		(button.props.onClick as () => void)();
+		await flush();
+		assert.equal(calls, 2);
+	} finally {
+		ui.close();
+		Date.now = original;
+	}
+});

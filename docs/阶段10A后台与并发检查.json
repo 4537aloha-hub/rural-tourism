@@ -1,0 +1,472 @@
+{
+  "executedAt": "2026-10-16T08:46:09.745Z",
+  "checks": [
+    {
+      "path": "/admin/auth/login",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 200,
+      "code": 0,
+      "passed": true,
+      "fields": {
+        "userId": 3,
+        "role": "system_admin"
+      }
+    },
+    {
+      "path": "/user/profile",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 200,
+      "code": 0,
+      "passed": true,
+      "fields": {
+        "userId": 3,
+        "role": "system_admin"
+      }
+    },
+    {
+      "path": "/admin/management/villages?page=1&pageSize=100",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 200,
+      "code": 0,
+      "passed": true,
+      "fields": {
+        "total": 16,
+        "ids": [
+          16,
+          15,
+          14,
+          13,
+          12,
+          11,
+          10,
+          9,
+          8,
+          7,
+          6,
+          5,
+          4,
+          3,
+          2,
+          1
+        ]
+      }
+    },
+    {
+      "path": "/admin/management/statistics",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 200,
+      "code": 0,
+      "passed": true,
+      "fields": {}
+    },
+    {
+      "path": "/admin/management/data-quality?kind=real&page=1&pageSize=10",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 200,
+      "code": 0,
+      "passed": true,
+      "fields": {
+        "total": 6,
+        "real": {
+          "villages": 6,
+          "issues": 36,
+          "byStatus": {
+            "missing": 24,
+            "pending-review": 6,
+            "incomplete": 6,
+            "verified": 0,
+            "not-applicable": 6
+          }
+        },
+        "demo": {
+          "villages": 10,
+          "issues": 11,
+          "byStatus": {
+            "missing": 10,
+            "pending-review": 0,
+            "incomplete": 1,
+            "verified": 0,
+            "not-applicable": 99
+          }
+        }
+      }
+    },
+    {
+      "path": "/admin/management/villages/16",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 200,
+      "code": 0,
+      "passed": true,
+      "fields": {}
+    },
+    {
+      "path": "/admin/management/villages/16/source-reviews",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 200,
+      "code": 0,
+      "passed": true,
+      "fields": {
+        "targets": 1,
+        "canReview": true
+      }
+    },
+    {
+      "path": "/admin/management/users",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 200,
+      "code": 0,
+      "passed": true,
+      "fields": {}
+    },
+    {
+      "path": "/admin/management/audits",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 200,
+      "code": 0,
+      "passed": true,
+      "fields": {}
+    },
+    {
+      "path": "/admin/auth/login",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 200,
+      "code": 0,
+      "passed": true,
+      "fields": {
+        "userId": 4,
+        "role": "village_admin"
+      }
+    },
+    {
+      "path": "/user/profile",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 200,
+      "code": 0,
+      "passed": true,
+      "fields": {
+        "userId": 4,
+        "role": "village_admin"
+      }
+    },
+    {
+      "path": "/admin/management/villages?page=1&pageSize=100",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 200,
+      "code": 0,
+      "passed": true,
+      "fields": {
+        "total": 2,
+        "ids": [
+          2,
+          1
+        ]
+      }
+    },
+    {
+      "path": "/admin/management/statistics",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 200,
+      "code": 0,
+      "passed": true,
+      "fields": {}
+    },
+    {
+      "path": "/admin/management/data-quality?kind=real&page=1&pageSize=10",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 200,
+      "code": 0,
+      "passed": true,
+      "fields": {
+        "total": 0,
+        "real": {
+          "villages": 0,
+          "issues": 0,
+          "byStatus": {
+            "missing": 0,
+            "pending-review": 0,
+            "incomplete": 0,
+            "verified": 0,
+            "not-applicable": 0
+          }
+        },
+        "demo": {
+          "villages": 2,
+          "issues": 2,
+          "byStatus": {
+            "missing": 2,
+            "pending-review": 0,
+            "incomplete": 0,
+            "verified": 0,
+            "not-applicable": 20
+          }
+        }
+      }
+    },
+    {
+      "path": "/admin/management/villages/2",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 200,
+      "code": 0,
+      "passed": true,
+      "fields": {}
+    },
+    {
+      "path": "/admin/management/villages/2/source-reviews",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 200,
+      "code": 0,
+      "passed": true,
+      "fields": {
+        "targets": 6,
+        "canReview": false
+      }
+    },
+    {
+      "path": "/admin/management/users",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 403,
+      "code": 40300,
+      "passed": true,
+      "fields": {}
+    },
+    {
+      "path": "/admin/management/audits",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 403,
+      "code": 40300,
+      "passed": true,
+      "fields": {}
+    },
+    {
+      "path": "/admin/management/villages/3",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 403,
+      "code": 40300,
+      "passed": true,
+      "fields": {}
+    },
+    {
+      "path": "/admin/auth/login",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 200,
+      "code": 0,
+      "passed": true,
+      "fields": {
+        "userId": 5,
+        "role": "village_admin"
+      }
+    },
+    {
+      "path": "/user/profile",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 200,
+      "code": 0,
+      "passed": true,
+      "fields": {
+        "userId": 5,
+        "role": "village_admin"
+      }
+    },
+    {
+      "path": "/admin/management/villages?page=1&pageSize=100",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 200,
+      "code": 0,
+      "passed": true,
+      "fields": {
+        "total": 1,
+        "ids": [
+          3
+        ]
+      }
+    },
+    {
+      "path": "/admin/management/statistics",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 200,
+      "code": 0,
+      "passed": true,
+      "fields": {}
+    },
+    {
+      "path": "/admin/management/data-quality?kind=real&page=1&pageSize=10",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 200,
+      "code": 0,
+      "passed": true,
+      "fields": {
+        "total": 0,
+        "real": {
+          "villages": 0,
+          "issues": 0,
+          "byStatus": {
+            "missing": 0,
+            "pending-review": 0,
+            "incomplete": 0,
+            "verified": 0,
+            "not-applicable": 0
+          }
+        },
+        "demo": {
+          "villages": 1,
+          "issues": 1,
+          "byStatus": {
+            "missing": 1,
+            "pending-review": 0,
+            "incomplete": 0,
+            "verified": 0,
+            "not-applicable": 10
+          }
+        }
+      }
+    },
+    {
+      "path": "/admin/management/villages/3",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 200,
+      "code": 0,
+      "passed": true,
+      "fields": {}
+    },
+    {
+      "path": "/admin/management/villages/3/source-reviews",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 200,
+      "code": 0,
+      "passed": true,
+      "fields": {
+        "targets": 6,
+        "canReview": false
+      }
+    },
+    {
+      "path": "/admin/management/users",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 403,
+      "code": 40300,
+      "passed": true,
+      "fields": {}
+    },
+    {
+      "path": "/admin/management/audits",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 403,
+      "code": 40300,
+      "passed": true,
+      "fields": {}
+    },
+    {
+      "path": "/admin/management/villages/1",
+      "base": "http://127.0.0.1:3000/api",
+      "http": 403,
+      "code": 40300,
+      "passed": true,
+      "fields": {}
+    },
+    {
+      "path": "/ready",
+      "base": "http://192.168.244.119:3000/api",
+      "http": 200,
+      "code": 0,
+      "passed": true,
+      "fields": {
+        "database": "ready"
+      }
+    },
+    {
+      "path": "/health",
+      "base": "http://192.168.244.119:3000/api",
+      "http": 200,
+      "code": 0,
+      "passed": true,
+      "fields": {
+        "status": "ok",
+        "service": "rural-tourism-api",
+        "database": "ready"
+      }
+    }
+  ],
+  "isolation": {
+    "target": "rural_tourism_stage2_test",
+    "versions": [
+      "001_core.sql",
+      "002_preference_coordinates.sql",
+      "003_recommendations.sql",
+      "004_environment_raw_metadata.sql",
+      "005_environment_score_audit.sql",
+      "006_resource_scores.sql",
+      "007_activities.sql",
+      "008_reviews.sql",
+      "009_history_trips.sql"
+    ],
+    "writesExecuted": false,
+    "businessRegression": "blocked: isolated schema only 001–009; do not migrate automatically",
+    "rowLockChecks": [
+      {
+        "name": "事务A取得已有演示行的排他锁（不写入）",
+        "passed": true
+      },
+      {
+        "name": "事务B的NOWAIT被真实InnoDB行锁拒绝",
+        "passed": true
+      },
+      {
+        "name": "事务A回滚释放锁，事务B可重新读取",
+        "passed": true
+      }
+    ]
+  },
+  "countsUnchanged": true,
+  "before": {
+    "activities": 10,
+    "admin_credentials": 3,
+    "audit_logs": 2,
+    "browsing_history": 5,
+    "environmental_data": 0,
+    "environmental_scores": 10,
+    "favorites": 3,
+    "foods": 10,
+    "homestays": 10,
+    "recommendation_runs": 110,
+    "recommendations": 942,
+    "reviews": 0,
+    "scenic_spots": 20,
+    "schema_migrations": 12,
+    "tags": 12,
+    "tourism_resource_scores": 0,
+    "trip_stops": 0,
+    "trips": 0,
+    "user_preference_tags": 0,
+    "user_preferences": 1,
+    "users": 5,
+    "village_admins": 3,
+    "village_tags": 40,
+    "villages": 16
+  },
+  "after": {
+    "activities": 10,
+    "admin_credentials": 3,
+    "audit_logs": 2,
+    "browsing_history": 5,
+    "environmental_data": 0,
+    "environmental_scores": 10,
+    "favorites": 3,
+    "foods": 10,
+    "homestays": 10,
+    "recommendation_runs": 110,
+    "recommendations": 942,
+    "reviews": 0,
+    "scenic_spots": 20,
+    "schema_migrations": 12,
+    "tags": 12,
+    "tourism_resource_scores": 0,
+    "trip_stops": 0,
+    "trips": 0,
+    "user_preference_tags": 0,
+    "user_preferences": 1,
+    "users": 5,
+    "village_admins": 3,
+    "village_tags": 40,
+    "villages": 16
+  }
+}

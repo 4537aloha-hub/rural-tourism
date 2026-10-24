@@ -1,0 +1,142 @@
+{
+	"pages": [
+		{
+			"path": "pages/index/index",
+			"style": {
+				"navigationBarTitleText": "乡野游"
+			}
+		},
+		{
+			"path": "pages/recommend/index",
+			"style": {
+				"navigationBarTitleText": "为你推荐"
+			}
+		},
+		{
+			"path": "pages/map/index",
+			"style": {
+				"navigationBarTitleText": "乡野地图"
+			}
+		},
+		{
+			"path": "pages/user/index",
+			"style": {
+				"navigationBarTitleText": "我的"
+			}
+		}
+	],
+	"subPackages": [
+		{
+			"root": "pages-sub",
+			"pages": [
+				{
+					"path": "comparison/index",
+					"style": { "navigationBarTitleText": "乡村对比" }
+				},
+				{
+					"path": "preferences/index",
+					"style": {
+						"navigationBarTitleText": "旅游偏好"
+					}
+				},
+				{
+					"path": "village/detail",
+					"style": {
+						"navigationBarTitleText": "乡村详情"
+					}
+				},
+				{
+					"path": "favorites/index",
+					"style": {
+						"navigationBarTitleText": "我的收藏"
+					}
+				},
+				{
+					"path": "history/index",
+					"style": {
+						"navigationBarTitleText": "最近浏览"
+					}
+				},
+				{
+					"path": "village/list",
+					"style": {
+						"navigationBarTitleText": "全部乡村"
+					}
+				},
+				{
+					"path": "resource/detail",
+					"style": {
+						"navigationBarTitleText": "资源详情"
+					}
+				},
+				{
+					"path": "activity/detail",
+					"style": {
+						"navigationBarTitleText": "乡野活动"
+					}
+				},
+				{
+					"path": "trips/index",
+					"style": {
+						"navigationBarTitleText": "乡野行程"
+					}
+				},
+				{
+					"path": "trips/detail",
+					"style": {
+						"navigationBarTitleText": "行程快照"
+					}
+				},
+				{
+					"path": "recommendation/history",
+					"style": {
+						"navigationBarTitleText": "推荐历史"
+					}
+				},
+				{
+					"path": "recommendation/detail",
+					"style": {
+						"navigationBarTitleText": "推荐快照"
+					}
+				}
+			]
+		}
+	],
+	"globalStyle": {
+		"navigationBarTextStyle": "black",
+		"navigationBarBackgroundColor": "#f6f5ed",
+		"backgroundColor": "#f6f5ed"
+	},
+	"tabBar": {
+		"color": "#899486",
+		"selectedColor": "#315d44",
+		"backgroundColor": "#faf9f2",
+		"borderStyle": "white",
+		"list": [
+			{
+				"pagePath": "pages/index/index",
+				"text": "发现",
+				"iconPath": "static/tabs/home.png",
+				"selectedIconPath": "static/tabs/home-active.png"
+			},
+			{
+				"pagePath": "pages/recommend/index",
+				"text": "推荐",
+				"iconPath": "static/tabs/recommend.png",
+				"selectedIconPath": "static/tabs/recommend-active.png"
+			},
+			{
+				"pagePath": "pages/map/index",
+				"text": "地图",
+				"iconPath": "static/tabs/map.png",
+				"selectedIconPath": "static/tabs/map-active.png"
+			},
+			{
+				"pagePath": "pages/user/index",
+				"text": "我的",
+				"iconPath": "static/tabs/user.png",
+				"selectedIconPath": "static/tabs/user-active.png"
+			}
+		]
+	}
+}

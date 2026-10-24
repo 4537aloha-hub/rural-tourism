@@ -1,0 +1,756 @@
+{
+  "tags": [
+    {
+      "id": 1,
+      "name": "生态",
+      "symbol": "叶"
+    },
+    {
+      "id": 2,
+      "name": "摄影",
+      "symbol": "影"
+    },
+    {
+      "id": 3,
+      "name": "民宿",
+      "symbol": "宿"
+    },
+    {
+      "id": 4,
+      "name": "美食",
+      "symbol": "食"
+    },
+    {
+      "id": 5,
+      "name": "亲子",
+      "symbol": "游"
+    },
+    {
+      "id": 6,
+      "name": "露营",
+      "symbol": "营"
+    },
+    {
+      "id": 7,
+      "name": "采摘",
+      "symbol": "果"
+    },
+    {
+      "id": 8,
+      "name": "垂钓",
+      "symbol": "钓"
+    },
+    {
+      "id": 9,
+      "name": "赏花",
+      "symbol": "花"
+    },
+    {
+      "id": 10,
+      "name": "徒步",
+      "symbol": "行"
+    },
+    {
+      "id": 11,
+      "name": "文化",
+      "symbol": "文"
+    },
+    {
+      "id": 12,
+      "name": "农家乐",
+      "symbol": "田"
+    }
+  ],
+  "villages": [
+    {
+      "id": 1,
+      "name": "青岚村",
+      "subtitle": "在茶山与竹林之间，慢下来",
+      "tagIds": [1, 2, 3, 10],
+      "averageCost": 380,
+      "tourismScore": 92,
+      "transportScore": 78,
+      "accommodationScore": 91,
+      "address": "浙江 · 杭州周边（演示位置）",
+      "coordinates": {
+        "longitude": 120.02,
+        "latitude": 30.44
+      },
+      "cover": "/static/images/tea-village.jpg",
+      "gallery": ["/static/images/tea-village.jpg", "/static/images/lake-village.jpg"],
+      "introduction": "青岚村是一处用于体验推荐功能的虚构乡村。在茶山与竹林之间，慢下来。这里的乡村资料、资源、价格和评分均为演示数据，封面为 AI 生成示意图，不对应真实目的地。",
+      "season": "春季 · 夏季 · 秋季",
+      "openingHours": "全天（演示）",
+      "environment": {
+        "scores": {
+          "air": 96,
+          "water": 94,
+          "soil": 89,
+          "ecology": 94,
+          "garbage": 86,
+          "agriculture": 91
+        },
+        "totalScore": 92,
+        "level": "优秀",
+        "status": "complete",
+        "missingItems": [],
+        "sourceType": "demo",
+        "source": "本地演示分项，非真实环境监测",
+        "recordDate": "2026-09-30",
+        "updatedAt": "2026-09-30T00:00:00Z",
+        "ruleVersion": "eco-demo-v1"
+      },
+      "scenicSpots": [
+        {
+          "name": "青岚村田园步道",
+          "description": "沿着田间小路散步，欣赏乡野风景。",
+          "price": 0,
+          "unit": "门票 / 人"
+        },
+        {
+          "name": "竹林观景台",
+          "description": "轻松游览与摄影体验，资源信息为演示。",
+          "price": 0,
+          "unit": "门票 / 人"
+        }
+      ],
+      "homestays": [
+        {
+          "name": "青岚村山野小院",
+          "description": "庭院与双人客房；价格仅供演示，无预订功能。",
+          "price": 304,
+          "unit": "晚 / 间"
+        }
+      ],
+      "foods": [
+        {
+          "name": "时令乡村家宴",
+          "description": "本地食材与家常味道的示例介绍。",
+          "price": 50,
+          "unit": "人均"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "溪畔村",
+      "subtitle": "沿着溪水，遇见周末的松弛",
+      "tagIds": [1, 4, 5, 8, 12],
+      "averageCost": 260,
+      "tourismScore": 84,
+      "transportScore": 93,
+      "accommodationScore": 75,
+      "address": "浙江 · 杭州周边（演示位置）",
+      "coordinates": {
+        "longitude": 120.32,
+        "latitude": 30.35
+      },
+      "cover": "/static/images/lake-village.jpg",
+      "gallery": ["/static/images/lake-village.jpg", "/static/images/terrace-village.jpg"],
+      "introduction": "溪畔村是一处用于体验推荐功能的虚构乡村。沿着溪水，遇见周末的松弛。这里的乡村资料、资源、价格和评分均为演示数据，封面为 AI 生成示意图，不对应真实目的地。",
+      "season": "春季 · 夏季 · 秋季",
+      "openingHours": "全天（演示）",
+      "environment": {
+        "scores": {
+          "air": 88,
+          "water": 86,
+          "soil": 81,
+          "ecology": 86,
+          "garbage": 78,
+          "agriculture": 83
+        },
+        "totalScore": 84,
+        "level": "良好",
+        "status": "complete",
+        "missingItems": [],
+        "sourceType": "demo",
+        "source": "本地演示分项，非真实环境监测",
+        "recordDate": "2026-09-30",
+        "updatedAt": "2026-09-30T00:00:00Z",
+        "ruleVersion": "eco-demo-v1"
+      },
+      "scenicSpots": [
+        {
+          "name": "溪畔村田园步道",
+          "description": "沿着田间小路散步，欣赏乡野风景。",
+          "price": 0,
+          "unit": "门票 / 人"
+        },
+        {
+          "name": "溪岸休闲区",
+          "description": "轻松游览与摄影体验，资源信息为演示。",
+          "price": 0,
+          "unit": "门票 / 人"
+        }
+      ],
+      "homestays": [
+        {
+          "name": "溪畔村山野小院",
+          "description": "庭院与双人客房；价格仅供演示，无预订功能。",
+          "price": 208,
+          "unit": "晚 / 间"
+        }
+      ],
+      "foods": [
+        {
+          "name": "农家手作风味",
+          "description": "本地食材与家常味道的示例介绍。",
+          "price": 55,
+          "unit": "人均"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "稻香村",
+      "subtitle": "稻田里的风，是最好的礼物",
+      "tagIds": [2, 5, 7, 12],
+      "averageCost": 180,
+      "tourismScore": 80,
+      "transportScore": 87,
+      "accommodationScore": 70,
+      "address": "浙江 · 杭州周边（演示位置）",
+      "coordinates": {
+        "longitude": 120.45,
+        "latitude": 30.12
+      },
+      "cover": "/static/images/terrace-village.jpg",
+      "gallery": ["/static/images/terrace-village.jpg", "/static/images/tea-village.jpg"],
+      "introduction": "稻香村是一处用于体验推荐功能的虚构乡村。稻田里的风，是最好的礼物。这里的乡村资料、资源、价格和评分均为演示数据，封面为 AI 生成示意图，不对应真实目的地。",
+      "season": "秋季",
+      "openingHours": "全天（演示）",
+      "environment": {
+        "scores": {
+          "air": 83,
+          "water": 81,
+          "soil": 76,
+          "ecology": 81,
+          "garbage": 73,
+          "agriculture": 78
+        },
+        "totalScore": 79,
+        "level": "一般",
+        "status": "complete",
+        "missingItems": [],
+        "sourceType": "demo",
+        "source": "本地演示分项，非真实环境监测",
+        "recordDate": "2026-09-30",
+        "updatedAt": "2026-09-30T00:00:00Z",
+        "ruleVersion": "eco-demo-v1"
+      },
+      "scenicSpots": [
+        {
+          "name": "稻香村田园步道",
+          "description": "沿着田间小路散步，欣赏乡野风景。",
+          "price": 30,
+          "unit": "门票 / 人"
+        },
+        {
+          "name": "竹林观景台",
+          "description": "轻松游览与摄影体验，资源信息为演示。",
+          "price": 0,
+          "unit": "门票 / 人"
+        }
+      ],
+      "homestays": [
+        {
+          "name": "稻香村山野小院",
+          "description": "庭院与双人客房；价格仅供演示，无预订功能。",
+          "price": 144,
+          "unit": "晚 / 间"
+        }
+      ],
+      "foods": [
+        {
+          "name": "时令乡村家宴",
+          "description": "本地食材与家常味道的示例介绍。",
+          "price": 60,
+          "unit": "人均"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "云栖村",
+      "subtitle": "住进山里，把时间还给自己",
+      "tagIds": [1, 2, 3, 10],
+      "averageCost": 760,
+      "tourismScore": 96,
+      "transportScore": 62,
+      "accommodationScore": 98,
+      "address": "浙江 · 杭州周边（演示位置）",
+      "coordinates": {
+        "longitude": 119.76,
+        "latitude": 30.55
+      },
+      "cover": "/static/images/tea-village.jpg",
+      "gallery": ["/static/images/tea-village.jpg", "/static/images/lake-village.jpg"],
+      "introduction": "云栖村是一处用于体验推荐功能的虚构乡村。住进山里，把时间还给自己。这里的乡村资料、资源、价格和评分均为演示数据，封面为 AI 生成示意图，不对应真实目的地。",
+      "season": "春季 · 夏季 · 秋季",
+      "openingHours": "全天（演示）",
+      "environment": {
+        "scores": {
+          "air": 99,
+          "water": 97,
+          "soil": 92,
+          "ecology": 97,
+          "garbage": 89,
+          "agriculture": 94
+        },
+        "totalScore": 95,
+        "level": "优秀",
+        "status": "complete",
+        "missingItems": [],
+        "sourceType": "demo",
+        "source": "本地演示分项，非真实环境监测",
+        "recordDate": "2026-09-30",
+        "updatedAt": "2026-09-30T00:00:00Z",
+        "ruleVersion": "eco-demo-v1"
+      },
+      "scenicSpots": [
+        {
+          "name": "云栖村田园步道",
+          "description": "沿着田间小路散步，欣赏乡野风景。",
+          "price": 0,
+          "unit": "门票 / 人"
+        },
+        {
+          "name": "溪岸休闲区",
+          "description": "轻松游览与摄影体验，资源信息为演示。",
+          "price": 0,
+          "unit": "门票 / 人"
+        }
+      ],
+      "homestays": [
+        {
+          "name": "云栖村山野小院",
+          "description": "庭院与双人客房；价格仅供演示，无预订功能。",
+          "price": 608,
+          "unit": "晚 / 间"
+        }
+      ],
+      "foods": [
+        {
+          "name": "农家手作风味",
+          "description": "本地食材与家常味道的示例介绍。",
+          "price": 65,
+          "unit": "人均"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "花溪村",
+      "subtitle": "一场关于花与果实的旅行",
+      "tagIds": [5, 7, 9, 4],
+      "averageCost": 320,
+      "tourismScore": 88,
+      "transportScore": 89,
+      "accommodationScore": 80,
+      "address": "浙江 · 杭州周边（演示位置）",
+      "coordinates": {
+        "longitude": 120.01,
+        "latitude": 30.16
+      },
+      "cover": "/static/images/lake-village.jpg",
+      "gallery": ["/static/images/lake-village.jpg", "/static/images/terrace-village.jpg"],
+      "introduction": "花溪村是一处用于体验推荐功能的虚构乡村。一场关于花与果实的旅行。这里的乡村资料、资源、价格和评分均为演示数据，封面为 AI 生成示意图，不对应真实目的地。",
+      "season": "春季 · 秋季",
+      "openingHours": "全天（演示）",
+      "environment": {
+        "scores": {
+          "air": 91,
+          "water": 89,
+          "soil": 84,
+          "ecology": 89,
+          "garbage": 81,
+          "agriculture": 86
+        },
+        "totalScore": 87,
+        "level": "良好",
+        "status": "complete",
+        "missingItems": [],
+        "sourceType": "demo",
+        "source": "本地演示分项，非真实环境监测",
+        "recordDate": "2026-09-30",
+        "updatedAt": "2026-09-30T00:00:00Z",
+        "ruleVersion": "eco-demo-v1"
+      },
+      "scenicSpots": [
+        {
+          "name": "花溪村田园步道",
+          "description": "沿着田间小路散步，欣赏乡野风景。",
+          "price": 0,
+          "unit": "门票 / 人"
+        },
+        {
+          "name": "竹林观景台",
+          "description": "轻松游览与摄影体验，资源信息为演示。",
+          "price": 0,
+          "unit": "门票 / 人"
+        }
+      ],
+      "homestays": [
+        {
+          "name": "花溪村山野小院",
+          "description": "庭院与双人客房；价格仅供演示，无预订功能。",
+          "price": 256,
+          "unit": "晚 / 间"
+        }
+      ],
+      "foods": [
+        {
+          "name": "时令乡村家宴",
+          "description": "本地食材与家常味道的示例介绍。",
+          "price": 70,
+          "unit": "人均"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "松野村",
+      "subtitle": "星空、草地，还有一夜好眠",
+      "tagIds": [1, 6, 10, 2],
+      "averageCost": 450,
+      "tourismScore": 86,
+      "transportScore": 73,
+      "accommodationScore": 72,
+      "address": "浙江 · 杭州周边（演示位置）",
+      "coordinates": {
+        "longitude": 119.54,
+        "latitude": 30.46
+      },
+      "cover": "/static/images/terrace-village.jpg",
+      "gallery": ["/static/images/terrace-village.jpg", "/static/images/tea-village.jpg"],
+      "introduction": "松野村是一处用于体验推荐功能的虚构乡村。星空、草地，还有一夜好眠。这里的乡村资料、资源、价格和评分均为演示数据，封面为 AI 生成示意图，不对应真实目的地。",
+      "season": "春季 · 夏季 · 秋季",
+      "openingHours": "全天（演示）",
+      "environment": {
+        "scores": {
+          "air": 95,
+          "water": 93,
+          "soil": 88,
+          "ecology": 93,
+          "garbage": 85,
+          "agriculture": 90
+        },
+        "totalScore": 91,
+        "level": "优秀",
+        "status": "complete",
+        "missingItems": [],
+        "sourceType": "demo",
+        "source": "本地演示分项，非真实环境监测",
+        "recordDate": "2026-09-30",
+        "updatedAt": "2026-09-30T00:00:00Z",
+        "ruleVersion": "eco-demo-v1"
+      },
+      "scenicSpots": [
+        {
+          "name": "松野村田园步道",
+          "description": "沿着田间小路散步，欣赏乡野风景。",
+          "price": 30,
+          "unit": "门票 / 人"
+        },
+        {
+          "name": "溪岸休闲区",
+          "description": "轻松游览与摄影体验，资源信息为演示。",
+          "price": 0,
+          "unit": "门票 / 人"
+        }
+      ],
+      "homestays": [
+        {
+          "name": "松野村山野小院",
+          "description": "庭院与双人客房；价格仅供演示，无预订功能。",
+          "price": 360,
+          "unit": "晚 / 间"
+        }
+      ],
+      "foods": [
+        {
+          "name": "农家手作风味",
+          "description": "本地食材与家常味道的示例介绍。",
+          "price": 75,
+          "unit": "人均"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "南桥村",
+      "subtitle": "走进老街，尝一口乡土风味",
+      "tagIds": [4, 11, 12, 2],
+      "averageCost": 210,
+      "tourismScore": 91,
+      "transportScore": 95,
+      "accommodationScore": 78,
+      "address": "浙江 · 杭州周边（演示位置）",
+      "coordinates": {
+        "longitude": 120.12,
+        "latitude": 30.29
+      },
+      "cover": "/static/images/lake-village.jpg",
+      "gallery": ["/static/images/lake-village.jpg", "/static/images/terrace-village.jpg"],
+      "introduction": "南桥村是一处用于体验推荐功能的虚构乡村。走进老街，尝一口乡土风味。这里的乡村资料、资源、价格和评分均为演示数据，封面为 AI 生成示意图，不对应真实目的地。",
+      "season": "春季 · 夏季 · 秋季",
+      "openingHours": "全天（演示）",
+      "environment": {
+        "scores": {
+          "air": 78,
+          "water": 76,
+          "soil": 71,
+          "ecology": 76,
+          "garbage": 68,
+          "agriculture": 73
+        },
+        "totalScore": 74,
+        "level": "一般",
+        "status": "complete",
+        "missingItems": [],
+        "sourceType": "demo",
+        "source": "本地演示分项，非真实环境监测",
+        "recordDate": "2026-09-30",
+        "updatedAt": "2026-09-30T00:00:00Z",
+        "ruleVersion": "eco-demo-v1"
+      },
+      "scenicSpots": [
+        {
+          "name": "南桥村田园步道",
+          "description": "沿着田间小路散步，欣赏乡野风景。",
+          "price": 0,
+          "unit": "门票 / 人"
+        },
+        {
+          "name": "竹林观景台",
+          "description": "轻松游览与摄影体验，资源信息为演示。",
+          "price": 0,
+          "unit": "门票 / 人"
+        }
+      ],
+      "homestays": [
+        {
+          "name": "南桥村山野小院",
+          "description": "庭院与双人客房；价格仅供演示，无预订功能。",
+          "price": 168,
+          "unit": "晚 / 间"
+        }
+      ],
+      "foods": [
+        {
+          "name": "时令乡村家宴",
+          "description": "本地食材与家常味道的示例介绍。",
+          "price": 80,
+          "unit": "人均"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "湖隐村",
+      "subtitle": "湖畔小住，收藏一段安静时光",
+      "tagIds": [3, 8, 1, 4],
+      "averageCost": 1120,
+      "tourismScore": 94,
+      "transportScore": 80,
+      "accommodationScore": 99,
+      "address": "浙江 · 湖州周边（演示位置）",
+      "coordinates": {
+        "longitude": 120.18,
+        "latitude": 30.89
+      },
+      "cover": "/static/images/lake-village.jpg",
+      "gallery": ["/static/images/lake-village.jpg", "/static/images/terrace-village.jpg"],
+      "introduction": "湖隐村是一处用于体验推荐功能的虚构乡村。湖畔小住，收藏一段安静时光。这里的乡村资料、资源、价格和评分均为演示数据，封面为 AI 生成示意图，不对应真实目的地。",
+      "season": "春季 · 夏季 · 秋季",
+      "openingHours": "全天（演示）",
+      "environment": {
+        "scores": {
+          "air": 94,
+          "water": 92,
+          "soil": 87,
+          "ecology": 92,
+          "garbage": 84,
+          "agriculture": 89
+        },
+        "totalScore": 90,
+        "level": "良好",
+        "status": "complete",
+        "missingItems": [],
+        "sourceType": "demo",
+        "source": "本地演示分项，非真实环境监测",
+        "recordDate": "2026-09-30",
+        "updatedAt": "2026-09-30T00:00:00Z",
+        "ruleVersion": "eco-demo-v1"
+      },
+      "scenicSpots": [
+        {
+          "name": "湖隐村田园步道",
+          "description": "沿着田间小路散步，欣赏乡野风景。",
+          "price": 0,
+          "unit": "门票 / 人"
+        },
+        {
+          "name": "溪岸休闲区",
+          "description": "轻松游览与摄影体验，资源信息为演示。",
+          "price": 0,
+          "unit": "门票 / 人"
+        }
+      ],
+      "homestays": [
+        {
+          "name": "湖隐村山野小院",
+          "description": "庭院与双人客房；价格仅供演示，无预订功能。",
+          "price": 896,
+          "unit": "晚 / 间"
+        }
+      ],
+      "foods": [
+        {
+          "name": "农家手作风味",
+          "description": "本地食材与家常味道的示例介绍。",
+          "price": 85,
+          "unit": "人均"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "远山村",
+      "subtitle": "穿过层层山野，抵达新的风景",
+      "tagIds": [1, 10, 6, 11],
+      "averageCost": 580,
+      "tourismScore": 90,
+      "transportScore": 55,
+      "accommodationScore": 83,
+      "address": "浙江 · 丽水周边（演示位置）",
+      "coordinates": {
+        "longitude": 119.1,
+        "latitude": 29.18
+      },
+      "cover": "/static/images/terrace-village.jpg",
+      "gallery": ["/static/images/terrace-village.jpg", "/static/images/tea-village.jpg"],
+      "introduction": "远山村是一处用于体验推荐功能的虚构乡村。穿过层层山野，抵达新的风景。这里的乡村资料、资源、价格和评分均为演示数据，封面为 AI 生成示意图，不对应真实目的地。",
+      "season": "春季 · 夏季 · 秋季",
+      "openingHours": "全天（演示）",
+      "environment": {
+        "scores": {
+          "air": 92,
+          "water": 90,
+          "soil": 85,
+          "ecology": 90,
+          "garbage": 82,
+          "agriculture": 87
+        },
+        "totalScore": 88,
+        "level": "良好",
+        "status": "complete",
+        "missingItems": [],
+        "sourceType": "demo",
+        "source": "本地演示分项，非真实环境监测",
+        "recordDate": "2026-09-30",
+        "updatedAt": "2026-09-30T00:00:00Z",
+        "ruleVersion": "eco-demo-v1"
+      },
+      "scenicSpots": [
+        {
+          "name": "远山村田园步道",
+          "description": "沿着田间小路散步，欣赏乡野风景。",
+          "price": 30,
+          "unit": "门票 / 人"
+        },
+        {
+          "name": "竹林观景台",
+          "description": "轻松游览与摄影体验，资源信息为演示。",
+          "price": 0,
+          "unit": "门票 / 人"
+        }
+      ],
+      "homestays": [
+        {
+          "name": "远山村山野小院",
+          "description": "庭院与双人客房；价格仅供演示，无预订功能。",
+          "price": 464,
+          "unit": "晚 / 间"
+        }
+      ],
+      "foods": [
+        {
+          "name": "时令乡村家宴",
+          "description": "本地食材与家常味道的示例介绍。",
+          "price": 90,
+          "unit": "人均"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "新禾村",
+      "subtitle": "乡村新故事，等待你来发现",
+      "tagIds": [7, 5, 12],
+      "averageCost": 150,
+      "tourismScore": 72,
+      "transportScore": 90,
+      "accommodationScore": 65,
+      "address": "浙江 · 杭州周边（演示位置）",
+      "coordinates": {
+        "longitude": 120.24,
+        "latitude": 30.23
+      },
+      "cover": "/static/images/terrace-village.jpg",
+      "gallery": ["/static/images/terrace-village.jpg", "/static/images/tea-village.jpg"],
+      "introduction": "新禾村是一处用于体验推荐功能的虚构乡村。乡村新故事，等待你来发现。这里的乡村资料、资源、价格和评分均为演示数据，封面为 AI 生成示意图，不对应真实目的地。",
+      "season": "春季 · 夏季 · 秋季",
+      "openingHours": "全天（演示）",
+      "environment": {
+        "scores": {
+          "air": 82,
+          "water": 80,
+          "soil": 75,
+          "ecology": null,
+          "garbage": 72,
+          "agriculture": 77
+        },
+        "totalScore": null,
+        "level": null,
+        "status": "insufficient-data",
+        "missingItems": ["ecology"],
+        "sourceType": "demo",
+        "source": "本地演示分项，非真实环境监测",
+        "recordDate": "2026-09-30",
+        "updatedAt": "2026-09-30T00:00:00Z",
+        "ruleVersion": "eco-demo-v1"
+      },
+      "scenicSpots": [
+        {
+          "name": "新禾村田园步道",
+          "description": "沿着田间小路散步，欣赏乡野风景。",
+          "price": 0,
+          "unit": "门票 / 人"
+        },
+        {
+          "name": "溪岸休闲区",
+          "description": "轻松游览与摄影体验，资源信息为演示。",
+          "price": 0,
+          "unit": "门票 / 人"
+        }
+      ],
+      "homestays": [
+        {
+          "name": "新禾村山野小院",
+          "description": "庭院与双人客房；价格仅供演示，无预订功能。",
+          "price": 120,
+          "unit": "晚 / 间"
+        }
+      ],
+      "foods": [
+        {
+          "name": "农家手作风味",
+          "description": "本地食材与家常味道的示例介绍。",
+          "price": 95,
+          "unit": "人均"
+        }
+      ]
+    }
+  ]
+}

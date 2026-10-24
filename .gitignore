@@ -1,0 +1,15 @@
+node_modules/
+dist/
+unpackage/
+coverage/
+.pnpm-store/
+.hbuilderx/
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.log
+*.tsbuildinfo
+server/.stage5b-*
+backups/
+.DS_Store

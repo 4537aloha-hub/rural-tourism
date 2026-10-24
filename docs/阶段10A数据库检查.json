@@ -1,0 +1,4109 @@
+{
+  "executedAt": "2026-10-16T08:42:49.967Z",
+  "target": "127.0.0.1:3306/rural_tourism",
+  "migrations": [
+    {
+      "version": "001_core.sql",
+      "checksum": "a0dfa29f5585f2e2cd2cfe38f8521168af834c8cfb7c48ec9e1f146619b21030",
+      "appliedAt": "2026-10-11 14:52:38.783"
+    },
+    {
+      "version": "002_preference_coordinates.sql",
+      "checksum": "f1778038e0d3426f4b52a59704ff4c82b5758518f07d2ccf0f9dcf22e418061c",
+      "appliedAt": "2026-10-11 06:55:22.468"
+    },
+    {
+      "version": "003_recommendations.sql",
+      "checksum": "8106d3b3886504a8b24712a74eb80578f3475dba7d95e89f72a127b13c169f38",
+      "appliedAt": "2026-10-11 12:35:43.940"
+    },
+    {
+      "version": "004_environment_raw_metadata.sql",
+      "checksum": "fd5c8cdb0cfb1a57f873612136f85d0125b648df57e64e2c8d3bc74e68a8470b",
+      "appliedAt": "2026-10-11 13:06:05.352"
+    },
+    {
+      "version": "005_environment_score_audit.sql",
+      "checksum": "798a9b560388728da0b9b2e5d58c0fcd882de0dfd487be28aad6f114d84f2de7",
+      "appliedAt": "2026-10-11 13:06:05.525"
+    },
+    {
+      "version": "006_resource_scores.sql",
+      "checksum": "ecb22b1748ae0b22131da5dbcf51223ff88085e26df5e4a10249a64715b4bbbc",
+      "appliedAt": "2026-10-11 13:06:05.623"
+    },
+    {
+      "version": "007_activities.sql",
+      "checksum": "0bf9085d228a58cb26a9f10cbe614750425fd57e790e4d0e86178328159af15f",
+      "appliedAt": "2026-10-12 05:47:00.289"
+    },
+    {
+      "version": "008_reviews.sql",
+      "checksum": "da69fd4380609893ca7491c56a3cb415389dc639c8ee5dc4c5f8542222afa9c5",
+      "appliedAt": "2026-10-12 05:47:00.368"
+    },
+    {
+      "version": "009_history_trips.sql",
+      "checksum": "c8adcca84607b7ce1c92a7d43e656970e624d29071a48373f35b9f8d2cf0af96",
+      "appliedAt": "2026-10-12 05:47:00.575"
+    },
+    {
+      "version": "010_wechat_identity.sql",
+      "checksum": "b8e2133ecf94467fff7a53e9bf78dc505778003a0c87038e7c76d2fba79b2809",
+      "appliedAt": "2026-10-13 06:18:35.730"
+    },
+    {
+      "version": "011_data_provenance.sql",
+      "checksum": "d48dffd1ef251b24d138b484a74342b859e133b9f38697477edd45a30ed75662",
+      "appliedAt": "2026-10-13 20:14:48.282"
+    },
+    {
+      "version": "012_nullable_village_fields.sql",
+      "checksum": "5eb024e06ad4c04de8fb4520672dac106ed15d512a910c0a0444d34277374e5f",
+      "appliedAt": "2026-10-13 20:53:16.653"
+    }
+  ],
+  "checks": [
+    {
+      "name": "迁移文件及记录001～012各12份，无多余版本",
+      "passed": true
+    },
+    {
+      "name": "001_core.sql 校验和匹配",
+      "passed": true
+    },
+    {
+      "name": "002_preference_coordinates.sql 校验和匹配",
+      "passed": true
+    },
+    {
+      "name": "003_recommendations.sql 校验和匹配",
+      "passed": true
+    },
+    {
+      "name": "004_environment_raw_metadata.sql 校验和匹配",
+      "passed": true
+    },
+    {
+      "name": "005_environment_score_audit.sql 校验和匹配",
+      "passed": true
+    },
+    {
+      "name": "006_resource_scores.sql 校验和匹配",
+      "passed": true
+    },
+    {
+      "name": "007_activities.sql 校验和匹配",
+      "passed": true
+    },
+    {
+      "name": "008_reviews.sql 校验和匹配",
+      "passed": true
+    },
+    {
+      "name": "009_history_trips.sql 校验和匹配",
+      "passed": true
+    },
+    {
+      "name": "010_wechat_identity.sql 校验和匹配",
+      "passed": true
+    },
+    {
+      "name": "011_data_provenance.sql 校验和匹配",
+      "passed": true
+    },
+    {
+      "name": "012_nullable_village_fields.sql 校验和匹配",
+      "passed": true
+    },
+    {
+      "name": "24张预期业务/迁移表完整且使用InnoDB",
+      "passed": true
+    },
+    {
+      "name": "users.id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "users.openid 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "users.demo_key 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "users.nickname 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "users.avatar 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "users.role 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "users.auth_mode 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "users.status 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "users.created_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "users.updated_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "admin_credentials.user_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "admin_credentials.username 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "admin_credentials.password_hash 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "admin_credentials.created_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "villages.id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "villages.name 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "villages.subtitle 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "villages.address 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "villages.introduction 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "villages.cover 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "villages.gallery 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "villages.longitude 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "villages.latitude 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "villages.average_cost 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "villages.tourism_score 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "villages.transport_score 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "villages.accommodation_score 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "villages.season 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "villages.opening_hours 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "villages.source_type 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "villages.status 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "villages.created_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "villages.updated_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "tags.id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "tags.name 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "tags.symbol 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "tags.created_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "village_tags.village_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "village_tags.tag_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "village_admins.user_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "village_admins.village_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "village_admins.created_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "scenic_spots.id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "scenic_spots.village_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "scenic_spots.name 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "scenic_spots.description 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "scenic_spots.price 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "scenic_spots.unit 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "scenic_spots.status 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "scenic_spots.created_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "scenic_spots.updated_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "homestays.id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "homestays.village_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "homestays.name 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "homestays.description 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "homestays.price 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "homestays.unit 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "homestays.status 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "homestays.created_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "homestays.updated_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "foods.id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "foods.village_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "foods.name 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "foods.description 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "foods.price 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "foods.unit 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "foods.status 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "foods.created_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "foods.updated_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_data.id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_data.village_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_data.record_date 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_data.raw_metrics 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_data.source_type 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_data.source 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_data.created_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_scores.id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_scores.village_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_scores.raw_data_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_scores.air_score 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_scores.water_score 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_scores.soil_score 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_scores.ecology_score 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_scores.garbage_score 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_scores.agriculture_score 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_scores.total_score 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_scores.level 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_scores.status 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_scores.source_type 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_scores.source 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_scores.rule_version 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_scores.record_date 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_scores.updated_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "user_preferences.user_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "user_preferences.budget_min 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "user_preferences.budget_max 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "user_preferences.budget_mode 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "user_preferences.distance_limit_km 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "user_preferences.origin_longitude 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "user_preferences.origin_latitude 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "user_preferences.weight_mode 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "user_preferences.tourism_weight 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "user_preferences.environment_weight 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "user_preferences.transport_weight 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "user_preferences.accommodation_weight 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "user_preferences.price_weight 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "user_preferences.created_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "user_preferences.updated_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "user_preference_tags.user_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "user_preference_tags.tag_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "favorites.user_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "favorites.village_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "favorites.created_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "audit_logs.id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "audit_logs.actor_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "audit_logs.action 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "audit_logs.entity_type 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "audit_logs.entity_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "audit_logs.created_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "recommendation_runs.id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "recommendation_runs.user_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "recommendation_runs.input_snapshot 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "recommendation_runs.meta_snapshot 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "recommendation_runs.rule_version 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "recommendation_runs.created_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "recommendations.id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "recommendations.run_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "recommendations.village_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "recommendations.rank_position 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "recommendations.total_score 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "recommendations.result_snapshot 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "recommendations.village_snapshot 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "recommendations.created_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_data.created_by 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_data.input_rule_version 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_scores.input_mode 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_scores.scoring_details 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_scores.created_by 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "tourism_resource_scores.id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "tourism_resource_scores.village_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "tourism_resource_scores.landscape_score 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "tourism_resource_scores.culture_score 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "tourism_resource_scores.activities_score 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "tourism_resource_scores.accommodation_score 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "tourism_resource_scores.dining_score 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "tourism_resource_scores.transport_score 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "tourism_resource_scores.facilities_score 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "tourism_resource_scores.visitor_rating_score 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "tourism_resource_scores.total_score 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "tourism_resource_scores.weights 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "tourism_resource_scores.rule_version 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "tourism_resource_scores.source_type 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "tourism_resource_scores.source 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "tourism_resource_scores.record_date 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "tourism_resource_scores.created_by 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "tourism_resource_scores.created_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "activities.id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "activities.village_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "activities.demo_key 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "activities.title 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "activities.description 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "activities.start_date 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "activities.end_date 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "activities.price 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "activities.unit 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "activities.source_type 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "activities.status 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "activities.created_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "activities.updated_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "reviews.id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "reviews.user_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "reviews.village_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "reviews.rating 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "reviews.content 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "reviews.status 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "reviews.reviewed_by 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "reviews.reviewed_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "reviews.created_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "reviews.updated_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "browsing_history.user_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "browsing_history.village_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "browsing_history.village_snapshot 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "browsing_history.status 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "browsing_history.viewed_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "trips.id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "trips.user_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "trips.start_date 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "trips.days 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "trips.people_count 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "trips.budget 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "trips.estimated_cost 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "trips.input_snapshot 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "trips.plan_snapshot 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "trips.rule_version 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "trips.status 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "trips.created_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "trips.updated_at 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "trip_stops.trip_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "trip_stops.day_number 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "trip_stops.village_id 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "villages.data_provenance 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "scenic_spots.data_provenance 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "homestays.data_provenance 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "foods.data_provenance 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "activities.data_provenance 类型及NULL与顺序应用DDL一致",
+      "passed": true
+    },
+    {
+      "name": "users.chk_demo_tourist 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "villages.chk_village_scores 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "villages.chk_village_cost 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "scenic_spots.chk_scenic_price 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "homestays.chk_homestay_price 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "foods.chk_food_price 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "environmental_scores.chk_env_range 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "environmental_scores.chk_env_complete 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "user_preferences.chk_pref_budget 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "user_preferences.chk_pref_weights 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "user_preferences.chk_pref_origin 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "recommendations.chk_recommendation_score 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "recommendations.chk_recommendation_rank 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "environmental_data.fk_raw_actor 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "environmental_scores.fk_score_actor 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "environmental_scores.fk_score_raw_village 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "environmental_scores.chk_score_input 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "tourism_resource_scores.chk_resource_evaluation 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "activities.chk_activity_dates 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "activities.chk_activity_price 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "reviews.chk_review_rating 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "trips.chk_trip_limits 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "trip_stops.chk_trip_day 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "villages.chk_village_provenance 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "scenic_spots.chk_scenic_provenance 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "homestays.chk_homestay_provenance 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "foods.chk_food_provenance 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "activities.chk_activity_provenance 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "villages.chk_coordinates 约束存在并启用",
+      "passed": true
+    },
+    {
+      "name": "villages.idx_village_status_id 索引列及唯一性一致",
+      "passed": true
+    },
+    {
+      "name": "village_tags.idx_tag_village 索引列及唯一性一致",
+      "passed": true
+    },
+    {
+      "name": "scenic_spots.idx_scenic_village 索引列及唯一性一致",
+      "passed": true
+    },
+    {
+      "name": "homestays.idx_homestay_village 索引列及唯一性一致",
+      "passed": true
+    },
+    {
+      "name": "foods.idx_food_village 索引列及唯一性一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_data.idx_raw_village_date 索引列及唯一性一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_scores.idx_score_village_date 索引列及唯一性一致",
+      "passed": true
+    },
+    {
+      "name": "favorites.idx_fav_user_date 索引列及唯一性一致",
+      "passed": true
+    },
+    {
+      "name": "audit_logs.idx_audit_actor_date 索引列及唯一性一致",
+      "passed": true
+    },
+    {
+      "name": "recommendation_runs.idx_recommendation_user_date 索引列及唯一性一致",
+      "passed": true
+    },
+    {
+      "name": "recommendations.uq_recommendation_rank 索引列及唯一性一致",
+      "passed": true
+    },
+    {
+      "name": "recommendations.uq_recommendation_village 索引列及唯一性一致",
+      "passed": true
+    },
+    {
+      "name": "recommendations.idx_recommendation_village 索引列及唯一性一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_data.uq_raw_id_village 索引列及唯一性一致",
+      "passed": true
+    },
+    {
+      "name": "environmental_scores.idx_env_record_rule 索引列及唯一性一致",
+      "passed": true
+    },
+    {
+      "name": "tourism_resource_scores.idx_resource_score_village_date 索引列及唯一性一致",
+      "passed": true
+    },
+    {
+      "name": "activities.idx_activity_village 索引列及唯一性一致",
+      "passed": true
+    },
+    {
+      "name": "reviews.uq_review_user_village 索引列及唯一性一致",
+      "passed": true
+    },
+    {
+      "name": "reviews.idx_review_village 索引列及唯一性一致",
+      "passed": true
+    },
+    {
+      "name": "browsing_history.idx_history_user_date 索引列及唯一性一致",
+      "passed": true
+    },
+    {
+      "name": "trips.idx_trip_user_date 索引列及唯一性一致",
+      "passed": true
+    },
+    {
+      "name": "trip_stops.uq_trip_village 索引列及唯一性一致",
+      "passed": true
+    },
+    {
+      "name": "010 OpenID为utf8mb4_bin且保留单列唯一索引",
+      "passed": true
+    },
+    {
+      "name": "012坐标约束包含双NULL/双非NULL及范围条件",
+      "passed": true
+    },
+    {
+      "name": "新ready结构检查在真实MySQL通过",
+      "passed": true
+    },
+    {
+      "name": "独立库名隔离保护",
+      "passed": true
+    }
+  ],
+  "schema": {
+    "tables": [
+      {
+        "name": "activities",
+        "engine": "InnoDB"
+      },
+      {
+        "name": "admin_credentials",
+        "engine": "InnoDB"
+      },
+      {
+        "name": "audit_logs",
+        "engine": "InnoDB"
+      },
+      {
+        "name": "browsing_history",
+        "engine": "InnoDB"
+      },
+      {
+        "name": "environmental_data",
+        "engine": "InnoDB"
+      },
+      {
+        "name": "environmental_scores",
+        "engine": "InnoDB"
+      },
+      {
+        "name": "favorites",
+        "engine": "InnoDB"
+      },
+      {
+        "name": "foods",
+        "engine": "InnoDB"
+      },
+      {
+        "name": "homestays",
+        "engine": "InnoDB"
+      },
+      {
+        "name": "recommendation_runs",
+        "engine": "InnoDB"
+      },
+      {
+        "name": "recommendations",
+        "engine": "InnoDB"
+      },
+      {
+        "name": "reviews",
+        "engine": "InnoDB"
+      },
+      {
+        "name": "scenic_spots",
+        "engine": "InnoDB"
+      },
+      {
+        "name": "schema_migrations",
+        "engine": "InnoDB"
+      },
+      {
+        "name": "tags",
+        "engine": "InnoDB"
+      },
+      {
+        "name": "tourism_resource_scores",
+        "engine": "InnoDB"
+      },
+      {
+        "name": "trip_stops",
+        "engine": "InnoDB"
+      },
+      {
+        "name": "trips",
+        "engine": "InnoDB"
+      },
+      {
+        "name": "user_preference_tags",
+        "engine": "InnoDB"
+      },
+      {
+        "name": "user_preferences",
+        "engine": "InnoDB"
+      },
+      {
+        "name": "users",
+        "engine": "InnoDB"
+      },
+      {
+        "name": "village_admins",
+        "engine": "InnoDB"
+      },
+      {
+        "name": "village_tags",
+        "engine": "InnoDB"
+      },
+      {
+        "name": "villages",
+        "engine": "InnoDB"
+      }
+    ],
+    "columns": [
+      {
+        "tableName": "activities",
+        "name": "id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "activities",
+        "name": "village_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "activities",
+        "name": "demo_key",
+        "type": "varchar(64)",
+        "nullable": "YES",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "activities",
+        "name": "title",
+        "type": "varchar(100)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "activities",
+        "name": "description",
+        "type": "text",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "activities",
+        "name": "start_date",
+        "type": "date",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "activities",
+        "name": "end_date",
+        "type": "date",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "activities",
+        "name": "price",
+        "type": "decimal(9,2)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "activities",
+        "name": "unit",
+        "type": "varchar(100)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "activities",
+        "name": "source_type",
+        "type": "enum('demo','manual')",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "activities",
+        "name": "status",
+        "type": "enum('active','disabled')",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "activities",
+        "name": "created_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "activities",
+        "name": "updated_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "activities",
+        "name": "data_provenance",
+        "type": "json",
+        "nullable": "YES",
+        "collation": null
+      },
+      {
+        "tableName": "admin_credentials",
+        "name": "user_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "admin_credentials",
+        "name": "username",
+        "type": "varchar(64)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "admin_credentials",
+        "name": "password_hash",
+        "type": "varchar(255)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "admin_credentials",
+        "name": "created_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "audit_logs",
+        "name": "id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "audit_logs",
+        "name": "actor_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "audit_logs",
+        "name": "action",
+        "type": "varchar(100)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "audit_logs",
+        "name": "entity_type",
+        "type": "varchar(50)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "audit_logs",
+        "name": "entity_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "audit_logs",
+        "name": "created_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "browsing_history",
+        "name": "user_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "browsing_history",
+        "name": "village_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "browsing_history",
+        "name": "village_snapshot",
+        "type": "json",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "browsing_history",
+        "name": "status",
+        "type": "enum('active','deleted')",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "browsing_history",
+        "name": "viewed_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "environmental_data",
+        "name": "id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "environmental_data",
+        "name": "village_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "environmental_data",
+        "name": "record_date",
+        "type": "date",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "environmental_data",
+        "name": "raw_metrics",
+        "type": "json",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "environmental_data",
+        "name": "source_type",
+        "type": "enum('demo','manual','monitor')",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "environmental_data",
+        "name": "source",
+        "type": "varchar(300)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "environmental_data",
+        "name": "created_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "environmental_data",
+        "name": "created_by",
+        "type": "int",
+        "nullable": "YES",
+        "collation": null
+      },
+      {
+        "tableName": "environmental_data",
+        "name": "input_rule_version",
+        "type": "varchar(64)",
+        "nullable": "YES",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "village_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "raw_data_id",
+        "type": "int",
+        "nullable": "YES",
+        "collation": null
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "air_score",
+        "type": "decimal(6,3)",
+        "nullable": "YES",
+        "collation": null
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "water_score",
+        "type": "decimal(6,3)",
+        "nullable": "YES",
+        "collation": null
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "soil_score",
+        "type": "decimal(6,3)",
+        "nullable": "YES",
+        "collation": null
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "ecology_score",
+        "type": "decimal(6,3)",
+        "nullable": "YES",
+        "collation": null
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "garbage_score",
+        "type": "decimal(6,3)",
+        "nullable": "YES",
+        "collation": null
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "agriculture_score",
+        "type": "decimal(6,3)",
+        "nullable": "YES",
+        "collation": null
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "total_score",
+        "type": "decimal(6,3)",
+        "nullable": "YES",
+        "collation": null
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "level",
+        "type": "varchar(20)",
+        "nullable": "YES",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "status",
+        "type": "enum('complete','insufficient-data')",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "source_type",
+        "type": "enum('demo','manual','monitor')",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "source",
+        "type": "varchar(300)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "rule_version",
+        "type": "varchar(64)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "record_date",
+        "type": "date",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "updated_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "input_mode",
+        "type": "enum('legacy','raw','scores')",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "scoring_details",
+        "type": "json",
+        "nullable": "YES",
+        "collation": null
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "created_by",
+        "type": "int",
+        "nullable": "YES",
+        "collation": null
+      },
+      {
+        "tableName": "favorites",
+        "name": "user_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "favorites",
+        "name": "village_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "favorites",
+        "name": "created_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "foods",
+        "name": "id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "foods",
+        "name": "village_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "foods",
+        "name": "name",
+        "type": "varchar(100)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "foods",
+        "name": "description",
+        "type": "text",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "foods",
+        "name": "price",
+        "type": "decimal(9,2)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "foods",
+        "name": "unit",
+        "type": "varchar(100)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "foods",
+        "name": "status",
+        "type": "enum('active','disabled')",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "foods",
+        "name": "created_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "foods",
+        "name": "updated_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "foods",
+        "name": "data_provenance",
+        "type": "json",
+        "nullable": "YES",
+        "collation": null
+      },
+      {
+        "tableName": "homestays",
+        "name": "id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "homestays",
+        "name": "village_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "homestays",
+        "name": "name",
+        "type": "varchar(100)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "homestays",
+        "name": "description",
+        "type": "text",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "homestays",
+        "name": "price",
+        "type": "decimal(9,2)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "homestays",
+        "name": "unit",
+        "type": "varchar(100)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "homestays",
+        "name": "status",
+        "type": "enum('active','disabled')",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "homestays",
+        "name": "created_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "homestays",
+        "name": "updated_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "homestays",
+        "name": "data_provenance",
+        "type": "json",
+        "nullable": "YES",
+        "collation": null
+      },
+      {
+        "tableName": "recommendation_runs",
+        "name": "id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "recommendation_runs",
+        "name": "user_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "recommendation_runs",
+        "name": "input_snapshot",
+        "type": "json",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "recommendation_runs",
+        "name": "meta_snapshot",
+        "type": "json",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "recommendation_runs",
+        "name": "rule_version",
+        "type": "varchar(64)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "recommendation_runs",
+        "name": "created_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "recommendations",
+        "name": "id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "recommendations",
+        "name": "run_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "recommendations",
+        "name": "village_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "recommendations",
+        "name": "rank_position",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "recommendations",
+        "name": "total_score",
+        "type": "decimal(5,2)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "recommendations",
+        "name": "result_snapshot",
+        "type": "json",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "recommendations",
+        "name": "village_snapshot",
+        "type": "json",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "recommendations",
+        "name": "created_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "reviews",
+        "name": "id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "reviews",
+        "name": "user_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "reviews",
+        "name": "village_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "reviews",
+        "name": "rating",
+        "type": "tinyint",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "reviews",
+        "name": "content",
+        "type": "varchar(1000)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "reviews",
+        "name": "status",
+        "type": "enum('pending','approved','rejected','withdrawn')",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "reviews",
+        "name": "reviewed_by",
+        "type": "int",
+        "nullable": "YES",
+        "collation": null
+      },
+      {
+        "tableName": "reviews",
+        "name": "reviewed_at",
+        "type": "datetime(3)",
+        "nullable": "YES",
+        "collation": null
+      },
+      {
+        "tableName": "reviews",
+        "name": "created_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "reviews",
+        "name": "updated_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "scenic_spots",
+        "name": "id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "scenic_spots",
+        "name": "village_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "scenic_spots",
+        "name": "name",
+        "type": "varchar(100)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "scenic_spots",
+        "name": "description",
+        "type": "text",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "scenic_spots",
+        "name": "price",
+        "type": "decimal(9,2)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "scenic_spots",
+        "name": "unit",
+        "type": "varchar(100)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "scenic_spots",
+        "name": "status",
+        "type": "enum('active','disabled')",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "scenic_spots",
+        "name": "created_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "scenic_spots",
+        "name": "updated_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "scenic_spots",
+        "name": "data_provenance",
+        "type": "json",
+        "nullable": "YES",
+        "collation": null
+      },
+      {
+        "tableName": "schema_migrations",
+        "name": "version",
+        "type": "varchar(100)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "schema_migrations",
+        "name": "checksum",
+        "type": "char(64)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "schema_migrations",
+        "name": "applied_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "tags",
+        "name": "id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "tags",
+        "name": "name",
+        "type": "varchar(50)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "tags",
+        "name": "symbol",
+        "type": "varchar(10)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "tags",
+        "name": "created_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "tourism_resource_scores",
+        "name": "id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "tourism_resource_scores",
+        "name": "village_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "tourism_resource_scores",
+        "name": "landscape_score",
+        "type": "decimal(6,3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "tourism_resource_scores",
+        "name": "culture_score",
+        "type": "decimal(6,3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "tourism_resource_scores",
+        "name": "activities_score",
+        "type": "decimal(6,3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "tourism_resource_scores",
+        "name": "accommodation_score",
+        "type": "decimal(6,3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "tourism_resource_scores",
+        "name": "dining_score",
+        "type": "decimal(6,3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "tourism_resource_scores",
+        "name": "transport_score",
+        "type": "decimal(6,3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "tourism_resource_scores",
+        "name": "facilities_score",
+        "type": "decimal(6,3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "tourism_resource_scores",
+        "name": "visitor_rating_score",
+        "type": "decimal(6,3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "tourism_resource_scores",
+        "name": "total_score",
+        "type": "decimal(5,2)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "tourism_resource_scores",
+        "name": "weights",
+        "type": "json",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "tourism_resource_scores",
+        "name": "rule_version",
+        "type": "varchar(64)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "tourism_resource_scores",
+        "name": "source_type",
+        "type": "enum('demo','manual')",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "tourism_resource_scores",
+        "name": "source",
+        "type": "varchar(300)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "tourism_resource_scores",
+        "name": "record_date",
+        "type": "date",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "tourism_resource_scores",
+        "name": "created_by",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "tourism_resource_scores",
+        "name": "created_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "trip_stops",
+        "name": "trip_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "trip_stops",
+        "name": "day_number",
+        "type": "tinyint",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "trip_stops",
+        "name": "village_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "trips",
+        "name": "id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "trips",
+        "name": "user_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "trips",
+        "name": "start_date",
+        "type": "date",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "trips",
+        "name": "days",
+        "type": "tinyint",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "trips",
+        "name": "people_count",
+        "type": "tinyint",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "trips",
+        "name": "budget",
+        "type": "decimal(9,2)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "trips",
+        "name": "estimated_cost",
+        "type": "decimal(11,2)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "trips",
+        "name": "input_snapshot",
+        "type": "json",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "trips",
+        "name": "plan_snapshot",
+        "type": "json",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "trips",
+        "name": "rule_version",
+        "type": "varchar(64)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "trips",
+        "name": "status",
+        "type": "enum('active','deleted')",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "trips",
+        "name": "created_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "trips",
+        "name": "updated_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "user_preference_tags",
+        "name": "user_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "user_preference_tags",
+        "name": "tag_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "user_preferences",
+        "name": "user_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "user_preferences",
+        "name": "budget_min",
+        "type": "decimal(9,2)",
+        "nullable": "YES",
+        "collation": null
+      },
+      {
+        "tableName": "user_preferences",
+        "name": "budget_max",
+        "type": "decimal(9,2)",
+        "nullable": "YES",
+        "collation": null
+      },
+      {
+        "tableName": "user_preferences",
+        "name": "budget_mode",
+        "type": "enum('strict','soft')",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "user_preferences",
+        "name": "distance_limit_km",
+        "type": "decimal(9,3)",
+        "nullable": "YES",
+        "collation": null
+      },
+      {
+        "tableName": "user_preferences",
+        "name": "origin_longitude",
+        "type": "decimal(10,7)",
+        "nullable": "YES",
+        "collation": null
+      },
+      {
+        "tableName": "user_preferences",
+        "name": "origin_latitude",
+        "type": "decimal(10,7)",
+        "nullable": "YES",
+        "collation": null
+      },
+      {
+        "tableName": "user_preferences",
+        "name": "weight_mode",
+        "type": "enum('default','custom')",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "user_preferences",
+        "name": "tourism_weight",
+        "type": "decimal(5,3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "user_preferences",
+        "name": "environment_weight",
+        "type": "decimal(5,3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "user_preferences",
+        "name": "transport_weight",
+        "type": "decimal(5,3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "user_preferences",
+        "name": "accommodation_weight",
+        "type": "decimal(5,3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "user_preferences",
+        "name": "price_weight",
+        "type": "decimal(5,3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "user_preferences",
+        "name": "created_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "user_preferences",
+        "name": "updated_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "users",
+        "name": "id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "users",
+        "name": "openid",
+        "type": "varchar(128)",
+        "nullable": "YES",
+        "collation": "utf8mb4_bin"
+      },
+      {
+        "tableName": "users",
+        "name": "demo_key",
+        "type": "varchar(32)",
+        "nullable": "YES",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "users",
+        "name": "nickname",
+        "type": "varchar(50)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "users",
+        "name": "avatar",
+        "type": "varchar(500)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "users",
+        "name": "role",
+        "type": "enum('tourist','village_admin','system_admin')",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "users",
+        "name": "auth_mode",
+        "type": "enum('demo','password','wechat')",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "users",
+        "name": "status",
+        "type": "enum('active','disabled')",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "users",
+        "name": "created_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "users",
+        "name": "updated_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "village_admins",
+        "name": "user_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "village_admins",
+        "name": "village_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "village_admins",
+        "name": "created_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "village_tags",
+        "name": "village_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "village_tags",
+        "name": "tag_id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "villages",
+        "name": "id",
+        "type": "int",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "villages",
+        "name": "name",
+        "type": "varchar(100)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "villages",
+        "name": "subtitle",
+        "type": "varchar(200)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "villages",
+        "name": "address",
+        "type": "varchar(300)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "villages",
+        "name": "introduction",
+        "type": "text",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "villages",
+        "name": "cover",
+        "type": "varchar(500)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "villages",
+        "name": "gallery",
+        "type": "json",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "villages",
+        "name": "longitude",
+        "type": "decimal(10,7)",
+        "nullable": "YES",
+        "collation": null
+      },
+      {
+        "tableName": "villages",
+        "name": "latitude",
+        "type": "decimal(10,7)",
+        "nullable": "YES",
+        "collation": null
+      },
+      {
+        "tableName": "villages",
+        "name": "average_cost",
+        "type": "decimal(9,2)",
+        "nullable": "YES",
+        "collation": null
+      },
+      {
+        "tableName": "villages",
+        "name": "tourism_score",
+        "type": "decimal(5,2)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "villages",
+        "name": "transport_score",
+        "type": "decimal(5,2)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "villages",
+        "name": "accommodation_score",
+        "type": "decimal(5,2)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "villages",
+        "name": "season",
+        "type": "varchar(100)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "villages",
+        "name": "opening_hours",
+        "type": "varchar(100)",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "villages",
+        "name": "source_type",
+        "type": "enum('demo','manual','monitor')",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "villages",
+        "name": "status",
+        "type": "enum('active','disabled')",
+        "nullable": "NO",
+        "collation": "utf8mb4_0900_ai_ci"
+      },
+      {
+        "tableName": "villages",
+        "name": "created_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "villages",
+        "name": "updated_at",
+        "type": "datetime(3)",
+        "nullable": "NO",
+        "collation": null
+      },
+      {
+        "tableName": "villages",
+        "name": "data_provenance",
+        "type": "json",
+        "nullable": "YES",
+        "collation": null
+      }
+    ],
+    "constraints": [
+      {
+        "tableName": "activities",
+        "name": "activities_ibfk_1",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "activities",
+        "name": "chk_activity_dates",
+        "type": "CHECK",
+        "enforced": "YES",
+        "clause": "(`end_date` >= `start_date`)"
+      },
+      {
+        "tableName": "activities",
+        "name": "chk_activity_price",
+        "type": "CHECK",
+        "enforced": "YES",
+        "clause": "(`price` >= 0)"
+      },
+      {
+        "tableName": "activities",
+        "name": "chk_activity_provenance",
+        "type": "CHECK",
+        "enforced": "YES",
+        "clause": "((`data_provenance` is null) or (json_type(`data_provenance`) = _utf8mb4\\'OBJECT\\'))"
+      },
+      {
+        "tableName": "activities",
+        "name": "demo_key",
+        "type": "UNIQUE",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "activities",
+        "name": "PRIMARY",
+        "type": "PRIMARY KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "admin_credentials",
+        "name": "admin_credentials_ibfk_1",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "admin_credentials",
+        "name": "PRIMARY",
+        "type": "PRIMARY KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "admin_credentials",
+        "name": "username",
+        "type": "UNIQUE",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "audit_logs",
+        "name": "audit_logs_ibfk_1",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "audit_logs",
+        "name": "PRIMARY",
+        "type": "PRIMARY KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "browsing_history",
+        "name": "browsing_history_ibfk_1",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "browsing_history",
+        "name": "browsing_history_ibfk_2",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "browsing_history",
+        "name": "PRIMARY",
+        "type": "PRIMARY KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "environmental_data",
+        "name": "environmental_data_ibfk_1",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "environmental_data",
+        "name": "fk_raw_actor",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "environmental_data",
+        "name": "PRIMARY",
+        "type": "PRIMARY KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "environmental_data",
+        "name": "uq_raw_id_village",
+        "type": "UNIQUE",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "chk_env_complete",
+        "type": "CHECK",
+        "enforced": "YES",
+        "clause": "(((`status` = _utf8mb4\\'complete\\') and (`air_score` is not null) and (`water_score` is not null) and (`soil_score` is not null) and (`ecology_score` is not null) and (`garbage_score` is not null) and (`agriculture_score` is not null) and (`total_score` is not null) and (`level` is not null)) or ((`status` = _utf8mb4\\'insufficient-data\\') and (`total_score` is null) and (`level` is null) and ((`air_score` is null) or (`water_score` is null) or (`soil_score` is null) or (`ecology_score` is null) or (`garbage_score` is null) or (`agriculture_score` is null))))"
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "chk_env_range",
+        "type": "CHECK",
+        "enforced": "YES",
+        "clause": "(((`air_score` is null) or (`air_score` between 0 and 100)) and ((`water_score` is null) or (`water_score` between 0 and 100)) and ((`soil_score` is null) or (`soil_score` between 0 and 100)) and ((`ecology_score` is null) or (`ecology_score` between 0 and 100)) and ((`garbage_score` is null) or (`garbage_score` between 0 and 100)) and ((`agriculture_score` is null) or (`agriculture_score` between 0 and 100)) and ((`total_score` is null) or (`total_score` between 0 and 100)))"
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "chk_score_input",
+        "type": "CHECK",
+        "enforced": "YES",
+        "clause": "((`input_mode` = _utf8mb4\\'legacy\\') or ((`input_mode` = _utf8mb4\\'raw\\') and (`raw_data_id` is not null) and (`scoring_details` is not null) and (`created_by` is not null)) or ((`input_mode` = _utf8mb4\\'scores\\') and (`raw_data_id` is null) and (`scoring_details` is not null) and (`created_by` is not null)))"
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "environmental_scores_ibfk_1",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "environmental_scores_ibfk_2",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "fk_score_actor",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "fk_score_raw_village",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "PRIMARY",
+        "type": "PRIMARY KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "favorites",
+        "name": "favorites_ibfk_1",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "favorites",
+        "name": "favorites_ibfk_2",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "favorites",
+        "name": "PRIMARY",
+        "type": "PRIMARY KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "foods",
+        "name": "chk_food_price",
+        "type": "CHECK",
+        "enforced": "YES",
+        "clause": "(`price` >= 0)"
+      },
+      {
+        "tableName": "foods",
+        "name": "chk_food_provenance",
+        "type": "CHECK",
+        "enforced": "YES",
+        "clause": "((`data_provenance` is null) or (json_type(`data_provenance`) = _utf8mb4\\'OBJECT\\'))"
+      },
+      {
+        "tableName": "foods",
+        "name": "foods_ibfk_1",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "foods",
+        "name": "PRIMARY",
+        "type": "PRIMARY KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "homestays",
+        "name": "chk_homestay_price",
+        "type": "CHECK",
+        "enforced": "YES",
+        "clause": "(`price` >= 0)"
+      },
+      {
+        "tableName": "homestays",
+        "name": "chk_homestay_provenance",
+        "type": "CHECK",
+        "enforced": "YES",
+        "clause": "((`data_provenance` is null) or (json_type(`data_provenance`) = _utf8mb4\\'OBJECT\\'))"
+      },
+      {
+        "tableName": "homestays",
+        "name": "homestays_ibfk_1",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "homestays",
+        "name": "PRIMARY",
+        "type": "PRIMARY KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "recommendation_runs",
+        "name": "PRIMARY",
+        "type": "PRIMARY KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "recommendation_runs",
+        "name": "recommendation_runs_ibfk_1",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "recommendations",
+        "name": "chk_recommendation_rank",
+        "type": "CHECK",
+        "enforced": "YES",
+        "clause": "(`rank_position` between 1 and 100)"
+      },
+      {
+        "tableName": "recommendations",
+        "name": "chk_recommendation_score",
+        "type": "CHECK",
+        "enforced": "YES",
+        "clause": "(`total_score` between 0 and 100)"
+      },
+      {
+        "tableName": "recommendations",
+        "name": "PRIMARY",
+        "type": "PRIMARY KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "recommendations",
+        "name": "recommendations_ibfk_1",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "recommendations",
+        "name": "recommendations_ibfk_2",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "recommendations",
+        "name": "uq_recommendation_rank",
+        "type": "UNIQUE",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "recommendations",
+        "name": "uq_recommendation_village",
+        "type": "UNIQUE",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "reviews",
+        "name": "chk_review_rating",
+        "type": "CHECK",
+        "enforced": "YES",
+        "clause": "(`rating` between 1 and 5)"
+      },
+      {
+        "tableName": "reviews",
+        "name": "PRIMARY",
+        "type": "PRIMARY KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "reviews",
+        "name": "reviews_ibfk_1",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "reviews",
+        "name": "reviews_ibfk_2",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "reviews",
+        "name": "reviews_ibfk_3",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "reviews",
+        "name": "uq_review_user_village",
+        "type": "UNIQUE",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "scenic_spots",
+        "name": "chk_scenic_price",
+        "type": "CHECK",
+        "enforced": "YES",
+        "clause": "(`price` >= 0)"
+      },
+      {
+        "tableName": "scenic_spots",
+        "name": "chk_scenic_provenance",
+        "type": "CHECK",
+        "enforced": "YES",
+        "clause": "((`data_provenance` is null) or (json_type(`data_provenance`) = _utf8mb4\\'OBJECT\\'))"
+      },
+      {
+        "tableName": "scenic_spots",
+        "name": "PRIMARY",
+        "type": "PRIMARY KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "scenic_spots",
+        "name": "scenic_spots_ibfk_1",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "schema_migrations",
+        "name": "PRIMARY",
+        "type": "PRIMARY KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "tags",
+        "name": "name",
+        "type": "UNIQUE",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "tags",
+        "name": "PRIMARY",
+        "type": "PRIMARY KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "tourism_resource_scores",
+        "name": "chk_resource_evaluation",
+        "type": "CHECK",
+        "enforced": "YES",
+        "clause": "((`landscape_score` between 0 and 100) and (`culture_score` between 0 and 100) and (`activities_score` between 0 and 100) and (`accommodation_score` between 0 and 100) and (`dining_score` between 0 and 100) and (`transport_score` between 0 and 100) and (`facilities_score` between 0 and 100) and (`visitor_rating_score` between 0 and 100) and (`total_score` between 0 and 100))"
+      },
+      {
+        "tableName": "tourism_resource_scores",
+        "name": "PRIMARY",
+        "type": "PRIMARY KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "tourism_resource_scores",
+        "name": "tourism_resource_scores_ibfk_1",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "tourism_resource_scores",
+        "name": "tourism_resource_scores_ibfk_2",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "trip_stops",
+        "name": "chk_trip_day",
+        "type": "CHECK",
+        "enforced": "YES",
+        "clause": "(`day_number` between 1 and 7)"
+      },
+      {
+        "tableName": "trip_stops",
+        "name": "PRIMARY",
+        "type": "PRIMARY KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "trip_stops",
+        "name": "trip_stops_ibfk_1",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "trip_stops",
+        "name": "trip_stops_ibfk_2",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "trip_stops",
+        "name": "uq_trip_village",
+        "type": "UNIQUE",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "trips",
+        "name": "chk_trip_limits",
+        "type": "CHECK",
+        "enforced": "YES",
+        "clause": "((`days` between 1 and 7) and (`people_count` between 1 and 20) and (`budget` > 0) and (`estimated_cost` >= 0) and (`estimated_cost` <= `budget`))"
+      },
+      {
+        "tableName": "trips",
+        "name": "PRIMARY",
+        "type": "PRIMARY KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "trips",
+        "name": "trips_ibfk_1",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "user_preference_tags",
+        "name": "PRIMARY",
+        "type": "PRIMARY KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "user_preference_tags",
+        "name": "user_preference_tags_ibfk_1",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "user_preference_tags",
+        "name": "user_preference_tags_ibfk_2",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "user_preferences",
+        "name": "chk_pref_budget",
+        "type": "CHECK",
+        "enforced": "YES",
+        "clause": "(((`budget_min` is null) or (`budget_min` >= 0)) and ((`budget_max` is null) or (`budget_max` >= 0)) and ((`budget_min` is null) or (`budget_max` is null) or (`budget_min` <= `budget_max`)))"
+      },
+      {
+        "tableName": "user_preferences",
+        "name": "chk_pref_origin",
+        "type": "CHECK",
+        "enforced": "YES",
+        "clause": "(((`origin_longitude` is null) and (`origin_latitude` is null) and (`distance_limit_km` is null)) or ((`origin_longitude` is not null) and (`origin_latitude` is not null) and (`origin_longitude` between -(180) and 180) and (`origin_latitude` between -(90) and 90) and ((`distance_limit_km` is null) or (`distance_limit_km` > 0))))"
+      },
+      {
+        "tableName": "user_preferences",
+        "name": "chk_pref_weights",
+        "type": "CHECK",
+        "enforced": "YES",
+        "clause": "((`tourism_weight` between 0 and 5) and (`environment_weight` between 0 and 5) and (`transport_weight` between 0 and 5) and (`accommodation_weight` between 0 and 5) and (`price_weight` between 0 and 5) and ((`weight_mode` = _utf8mb4\\'default\\') or (((((`tourism_weight` + `environment_weight`) + `transport_weight`) + `accommodation_weight`) + `price_weight`) > 0)))"
+      },
+      {
+        "tableName": "user_preferences",
+        "name": "PRIMARY",
+        "type": "PRIMARY KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "user_preferences",
+        "name": "user_preferences_ibfk_1",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "users",
+        "name": "chk_demo_tourist",
+        "type": "CHECK",
+        "enforced": "YES",
+        "clause": "((`demo_key` is null) or ((`role` = _utf8mb4\\'tourist\\') and (`auth_mode` = _utf8mb4\\'demo\\')))"
+      },
+      {
+        "tableName": "users",
+        "name": "demo_key",
+        "type": "UNIQUE",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "users",
+        "name": "openid",
+        "type": "UNIQUE",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "users",
+        "name": "PRIMARY",
+        "type": "PRIMARY KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "village_admins",
+        "name": "PRIMARY",
+        "type": "PRIMARY KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "village_admins",
+        "name": "village_admins_ibfk_1",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "village_admins",
+        "name": "village_admins_ibfk_2",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "village_tags",
+        "name": "PRIMARY",
+        "type": "PRIMARY KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "village_tags",
+        "name": "village_tags_ibfk_1",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "village_tags",
+        "name": "village_tags_ibfk_2",
+        "type": "FOREIGN KEY",
+        "enforced": "YES",
+        "clause": null
+      },
+      {
+        "tableName": "villages",
+        "name": "chk_coordinates",
+        "type": "CHECK",
+        "enforced": "YES",
+        "clause": "(((`longitude` is null) and (`latitude` is null)) or ((`longitude` is not null) and (`latitude` is not null) and (`longitude` between -(180) and 180) and (`latitude` between -(90) and 90)))"
+      },
+      {
+        "tableName": "villages",
+        "name": "chk_village_cost",
+        "type": "CHECK",
+        "enforced": "YES",
+        "clause": "(`average_cost` >= 0)"
+      },
+      {
+        "tableName": "villages",
+        "name": "chk_village_provenance",
+        "type": "CHECK",
+        "enforced": "YES",
+        "clause": "((`data_provenance` is null) or (json_type(`data_provenance`) = _utf8mb4\\'OBJECT\\'))"
+      },
+      {
+        "tableName": "villages",
+        "name": "chk_village_scores",
+        "type": "CHECK",
+        "enforced": "YES",
+        "clause": "((`tourism_score` between 0 and 100) and (`transport_score` between 0 and 100) and (`accommodation_score` between 0 and 100))"
+      },
+      {
+        "tableName": "villages",
+        "name": "PRIMARY",
+        "type": "PRIMARY KEY",
+        "enforced": "YES",
+        "clause": null
+      }
+    ],
+    "indexes": [
+      {
+        "tableName": "activities",
+        "name": "demo_key",
+        "nonUnique": 0,
+        "columnName": "demo_key",
+        "position": 1
+      },
+      {
+        "tableName": "activities",
+        "name": "idx_activity_village",
+        "nonUnique": 1,
+        "columnName": "village_id",
+        "position": 1
+      },
+      {
+        "tableName": "activities",
+        "name": "idx_activity_village",
+        "nonUnique": 1,
+        "columnName": "status",
+        "position": 2
+      },
+      {
+        "tableName": "activities",
+        "name": "idx_activity_village",
+        "nonUnique": 1,
+        "columnName": "start_date",
+        "position": 3
+      },
+      {
+        "tableName": "activities",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "id",
+        "position": 1
+      },
+      {
+        "tableName": "admin_credentials",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "user_id",
+        "position": 1
+      },
+      {
+        "tableName": "admin_credentials",
+        "name": "username",
+        "nonUnique": 0,
+        "columnName": "username",
+        "position": 1
+      },
+      {
+        "tableName": "audit_logs",
+        "name": "idx_audit_actor_date",
+        "nonUnique": 1,
+        "columnName": "actor_id",
+        "position": 1
+      },
+      {
+        "tableName": "audit_logs",
+        "name": "idx_audit_actor_date",
+        "nonUnique": 1,
+        "columnName": "created_at",
+        "position": 2
+      },
+      {
+        "tableName": "audit_logs",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "id",
+        "position": 1
+      },
+      {
+        "tableName": "browsing_history",
+        "name": "idx_history_user_date",
+        "nonUnique": 1,
+        "columnName": "user_id",
+        "position": 1
+      },
+      {
+        "tableName": "browsing_history",
+        "name": "idx_history_user_date",
+        "nonUnique": 1,
+        "columnName": "status",
+        "position": 2
+      },
+      {
+        "tableName": "browsing_history",
+        "name": "idx_history_user_date",
+        "nonUnique": 1,
+        "columnName": "viewed_at",
+        "position": 3
+      },
+      {
+        "tableName": "browsing_history",
+        "name": "idx_history_user_date",
+        "nonUnique": 1,
+        "columnName": "village_id",
+        "position": 4
+      },
+      {
+        "tableName": "browsing_history",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "user_id",
+        "position": 1
+      },
+      {
+        "tableName": "browsing_history",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "village_id",
+        "position": 2
+      },
+      {
+        "tableName": "browsing_history",
+        "name": "village_id",
+        "nonUnique": 1,
+        "columnName": "village_id",
+        "position": 1
+      },
+      {
+        "tableName": "environmental_data",
+        "name": "fk_raw_actor",
+        "nonUnique": 1,
+        "columnName": "created_by",
+        "position": 1
+      },
+      {
+        "tableName": "environmental_data",
+        "name": "idx_raw_village_date",
+        "nonUnique": 1,
+        "columnName": "village_id",
+        "position": 1
+      },
+      {
+        "tableName": "environmental_data",
+        "name": "idx_raw_village_date",
+        "nonUnique": 1,
+        "columnName": "record_date",
+        "position": 2
+      },
+      {
+        "tableName": "environmental_data",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "id",
+        "position": 1
+      },
+      {
+        "tableName": "environmental_data",
+        "name": "uq_raw_id_village",
+        "nonUnique": 0,
+        "columnName": "id",
+        "position": 1
+      },
+      {
+        "tableName": "environmental_data",
+        "name": "uq_raw_id_village",
+        "nonUnique": 0,
+        "columnName": "village_id",
+        "position": 2
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "fk_score_actor",
+        "nonUnique": 1,
+        "columnName": "created_by",
+        "position": 1
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "fk_score_raw_village",
+        "nonUnique": 1,
+        "columnName": "raw_data_id",
+        "position": 1
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "fk_score_raw_village",
+        "nonUnique": 1,
+        "columnName": "village_id",
+        "position": 2
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "idx_env_record_rule",
+        "nonUnique": 1,
+        "columnName": "village_id",
+        "position": 1
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "idx_env_record_rule",
+        "nonUnique": 1,
+        "columnName": "record_date",
+        "position": 2
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "idx_env_record_rule",
+        "nonUnique": 1,
+        "columnName": "rule_version",
+        "position": 3
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "idx_score_village_date",
+        "nonUnique": 1,
+        "columnName": "village_id",
+        "position": 1
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "idx_score_village_date",
+        "nonUnique": 1,
+        "columnName": "record_date",
+        "position": 2
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "idx_score_village_date",
+        "nonUnique": 1,
+        "columnName": "id",
+        "position": 3
+      },
+      {
+        "tableName": "environmental_scores",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "id",
+        "position": 1
+      },
+      {
+        "tableName": "favorites",
+        "name": "idx_fav_user_date",
+        "nonUnique": 1,
+        "columnName": "user_id",
+        "position": 1
+      },
+      {
+        "tableName": "favorites",
+        "name": "idx_fav_user_date",
+        "nonUnique": 1,
+        "columnName": "created_at",
+        "position": 2
+      },
+      {
+        "tableName": "favorites",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "user_id",
+        "position": 1
+      },
+      {
+        "tableName": "favorites",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "village_id",
+        "position": 2
+      },
+      {
+        "tableName": "favorites",
+        "name": "village_id",
+        "nonUnique": 1,
+        "columnName": "village_id",
+        "position": 1
+      },
+      {
+        "tableName": "foods",
+        "name": "idx_food_village",
+        "nonUnique": 1,
+        "columnName": "village_id",
+        "position": 1
+      },
+      {
+        "tableName": "foods",
+        "name": "idx_food_village",
+        "nonUnique": 1,
+        "columnName": "status",
+        "position": 2
+      },
+      {
+        "tableName": "foods",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "id",
+        "position": 1
+      },
+      {
+        "tableName": "homestays",
+        "name": "idx_homestay_village",
+        "nonUnique": 1,
+        "columnName": "village_id",
+        "position": 1
+      },
+      {
+        "tableName": "homestays",
+        "name": "idx_homestay_village",
+        "nonUnique": 1,
+        "columnName": "status",
+        "position": 2
+      },
+      {
+        "tableName": "homestays",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "id",
+        "position": 1
+      },
+      {
+        "tableName": "recommendation_runs",
+        "name": "idx_recommendation_user_date",
+        "nonUnique": 1,
+        "columnName": "user_id",
+        "position": 1
+      },
+      {
+        "tableName": "recommendation_runs",
+        "name": "idx_recommendation_user_date",
+        "nonUnique": 1,
+        "columnName": "created_at",
+        "position": 2
+      },
+      {
+        "tableName": "recommendation_runs",
+        "name": "idx_recommendation_user_date",
+        "nonUnique": 1,
+        "columnName": "id",
+        "position": 3
+      },
+      {
+        "tableName": "recommendation_runs",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "id",
+        "position": 1
+      },
+      {
+        "tableName": "recommendations",
+        "name": "idx_recommendation_village",
+        "nonUnique": 1,
+        "columnName": "village_id",
+        "position": 1
+      },
+      {
+        "tableName": "recommendations",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "id",
+        "position": 1
+      },
+      {
+        "tableName": "recommendations",
+        "name": "uq_recommendation_rank",
+        "nonUnique": 0,
+        "columnName": "run_id",
+        "position": 1
+      },
+      {
+        "tableName": "recommendations",
+        "name": "uq_recommendation_rank",
+        "nonUnique": 0,
+        "columnName": "rank_position",
+        "position": 2
+      },
+      {
+        "tableName": "recommendations",
+        "name": "uq_recommendation_village",
+        "nonUnique": 0,
+        "columnName": "run_id",
+        "position": 1
+      },
+      {
+        "tableName": "recommendations",
+        "name": "uq_recommendation_village",
+        "nonUnique": 0,
+        "columnName": "village_id",
+        "position": 2
+      },
+      {
+        "tableName": "reviews",
+        "name": "idx_review_village",
+        "nonUnique": 1,
+        "columnName": "village_id",
+        "position": 1
+      },
+      {
+        "tableName": "reviews",
+        "name": "idx_review_village",
+        "nonUnique": 1,
+        "columnName": "status",
+        "position": 2
+      },
+      {
+        "tableName": "reviews",
+        "name": "idx_review_village",
+        "nonUnique": 1,
+        "columnName": "id",
+        "position": 3
+      },
+      {
+        "tableName": "reviews",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "id",
+        "position": 1
+      },
+      {
+        "tableName": "reviews",
+        "name": "reviewed_by",
+        "nonUnique": 1,
+        "columnName": "reviewed_by",
+        "position": 1
+      },
+      {
+        "tableName": "reviews",
+        "name": "uq_review_user_village",
+        "nonUnique": 0,
+        "columnName": "user_id",
+        "position": 1
+      },
+      {
+        "tableName": "reviews",
+        "name": "uq_review_user_village",
+        "nonUnique": 0,
+        "columnName": "village_id",
+        "position": 2
+      },
+      {
+        "tableName": "scenic_spots",
+        "name": "idx_scenic_village",
+        "nonUnique": 1,
+        "columnName": "village_id",
+        "position": 1
+      },
+      {
+        "tableName": "scenic_spots",
+        "name": "idx_scenic_village",
+        "nonUnique": 1,
+        "columnName": "status",
+        "position": 2
+      },
+      {
+        "tableName": "scenic_spots",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "id",
+        "position": 1
+      },
+      {
+        "tableName": "schema_migrations",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "version",
+        "position": 1
+      },
+      {
+        "tableName": "tags",
+        "name": "name",
+        "nonUnique": 0,
+        "columnName": "name",
+        "position": 1
+      },
+      {
+        "tableName": "tags",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "id",
+        "position": 1
+      },
+      {
+        "tableName": "tourism_resource_scores",
+        "name": "created_by",
+        "nonUnique": 1,
+        "columnName": "created_by",
+        "position": 1
+      },
+      {
+        "tableName": "tourism_resource_scores",
+        "name": "idx_resource_score_village_date",
+        "nonUnique": 1,
+        "columnName": "village_id",
+        "position": 1
+      },
+      {
+        "tableName": "tourism_resource_scores",
+        "name": "idx_resource_score_village_date",
+        "nonUnique": 1,
+        "columnName": "record_date",
+        "position": 2
+      },
+      {
+        "tableName": "tourism_resource_scores",
+        "name": "idx_resource_score_village_date",
+        "nonUnique": 1,
+        "columnName": "id",
+        "position": 3
+      },
+      {
+        "tableName": "tourism_resource_scores",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "id",
+        "position": 1
+      },
+      {
+        "tableName": "trip_stops",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "trip_id",
+        "position": 1
+      },
+      {
+        "tableName": "trip_stops",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "day_number",
+        "position": 2
+      },
+      {
+        "tableName": "trip_stops",
+        "name": "uq_trip_village",
+        "nonUnique": 0,
+        "columnName": "trip_id",
+        "position": 1
+      },
+      {
+        "tableName": "trip_stops",
+        "name": "uq_trip_village",
+        "nonUnique": 0,
+        "columnName": "village_id",
+        "position": 2
+      },
+      {
+        "tableName": "trip_stops",
+        "name": "village_id",
+        "nonUnique": 1,
+        "columnName": "village_id",
+        "position": 1
+      },
+      {
+        "tableName": "trips",
+        "name": "idx_trip_user_date",
+        "nonUnique": 1,
+        "columnName": "user_id",
+        "position": 1
+      },
+      {
+        "tableName": "trips",
+        "name": "idx_trip_user_date",
+        "nonUnique": 1,
+        "columnName": "status",
+        "position": 2
+      },
+      {
+        "tableName": "trips",
+        "name": "idx_trip_user_date",
+        "nonUnique": 1,
+        "columnName": "created_at",
+        "position": 3
+      },
+      {
+        "tableName": "trips",
+        "name": "idx_trip_user_date",
+        "nonUnique": 1,
+        "columnName": "id",
+        "position": 4
+      },
+      {
+        "tableName": "trips",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "id",
+        "position": 1
+      },
+      {
+        "tableName": "user_preference_tags",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "user_id",
+        "position": 1
+      },
+      {
+        "tableName": "user_preference_tags",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "tag_id",
+        "position": 2
+      },
+      {
+        "tableName": "user_preference_tags",
+        "name": "tag_id",
+        "nonUnique": 1,
+        "columnName": "tag_id",
+        "position": 1
+      },
+      {
+        "tableName": "user_preferences",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "user_id",
+        "position": 1
+      },
+      {
+        "tableName": "users",
+        "name": "demo_key",
+        "nonUnique": 0,
+        "columnName": "demo_key",
+        "position": 1
+      },
+      {
+        "tableName": "users",
+        "name": "openid",
+        "nonUnique": 0,
+        "columnName": "openid",
+        "position": 1
+      },
+      {
+        "tableName": "users",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "id",
+        "position": 1
+      },
+      {
+        "tableName": "village_admins",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "user_id",
+        "position": 1
+      },
+      {
+        "tableName": "village_admins",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "village_id",
+        "position": 2
+      },
+      {
+        "tableName": "village_admins",
+        "name": "village_id",
+        "nonUnique": 1,
+        "columnName": "village_id",
+        "position": 1
+      },
+      {
+        "tableName": "village_tags",
+        "name": "idx_tag_village",
+        "nonUnique": 1,
+        "columnName": "tag_id",
+        "position": 1
+      },
+      {
+        "tableName": "village_tags",
+        "name": "idx_tag_village",
+        "nonUnique": 1,
+        "columnName": "village_id",
+        "position": 2
+      },
+      {
+        "tableName": "village_tags",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "village_id",
+        "position": 1
+      },
+      {
+        "tableName": "village_tags",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "tag_id",
+        "position": 2
+      },
+      {
+        "tableName": "villages",
+        "name": "idx_village_status_id",
+        "nonUnique": 1,
+        "columnName": "status",
+        "position": 1
+      },
+      {
+        "tableName": "villages",
+        "name": "idx_village_status_id",
+        "nonUnique": 1,
+        "columnName": "id",
+        "position": 2
+      },
+      {
+        "tableName": "villages",
+        "name": "PRIMARY",
+        "nonUnique": 0,
+        "columnName": "id",
+        "position": 1
+      }
+    ]
+  },
+  "isolatedDatabase": {
+    "name": "rural_tourism_stage2_test",
+    "tables": [
+      "activities",
+      "admin_credentials",
+      "audit_logs",
+      "browsing_history",
+      "environmental_data",
+      "environmental_scores",
+      "favorites",
+      "foods",
+      "homestays",
+      "recommendation_runs",
+      "recommendations",
+      "reviews",
+      "scenic_spots",
+      "schema_migrations",
+      "stage2_test_owner",
+      "tags",
+      "tourism_resource_scores",
+      "trip_stops",
+      "trips",
+      "user_preference_tags",
+      "user_preferences",
+      "users",
+      "village_admins",
+      "village_tags",
+      "villages"
+    ],
+    "ownershipMarkerPresent": true,
+    "writesExecuted": false
+  }
+}
