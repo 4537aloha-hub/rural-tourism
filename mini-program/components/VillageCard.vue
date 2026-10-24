@@ -10,13 +10,14 @@ import EcoBadge from './EcoBadge.vue';
 import { imageLabel } from '../utils/provenance';
 import { costText } from '../utils/villageData';
 import { useComparisonStore } from '../stores/comparison';
+import DiscoveryVillageCard from './DiscoveryVillageCard.vue';
 const props = defineProps<{
 	village: Village;
 	recommendation?: Recommendation;
 	recommendationPreferences?: Preferences | null;
 	compact?: boolean;
 	// 仅发现/推荐页显式启用；其他页面维持原有结构。
-	presentation?: 'discover' | 'recommend';
+	presentation?: 'discover' | 'recommend' | 'reference-discover';
 }>();
 const session = useSessionStore();
 const comparison = useComparisonStore();
@@ -56,7 +57,16 @@ async function favorite() {
 }
 </script>
 <template>
-	<view class="village-card" :class="{ compact, 'travel-card': presentation }">
+	<DiscoveryVillageCard
+		v-if="presentation === 'reference-discover'"
+		:village="village"
+		:recommendation="recommendation"
+		:saved="session.favoriteIds.includes(village.id)"
+		:busy="session.pendingFavorites.includes(village.id)"
+		@favorite="favorite"
+		@open="openVillage(village.id)"
+	/>
+	<view v-else class="village-card" :class="{ compact, 'travel-card': presentation }">
 		<view class="card-photo" @click="openVillage(village.id)">
 			<ContentImage
 				:src="village.cover"

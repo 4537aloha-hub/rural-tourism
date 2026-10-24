@@ -1,0 +1,214 @@
+{
+  "environment": "local H5, existing mock data, Edge headless",
+  "viewports": [
+    {
+      "width": 320,
+      "geometry": {
+        ".discovery-hero": {
+          "x": 0,
+          "y": 0,
+          "width": 320,
+          "height": 374.125
+        },
+        ".discovery-brand": {
+          "x": 20.46875,
+          "y": 50.71875,
+          "width": 239.8125,
+          "height": 63.984375
+        },
+        ".discovery-hero-copy": {
+          "x": 20.46875,
+          "y": 206.875,
+          "width": 285.890625,
+          "height": 105.609375
+        },
+        ".discovery-search-circle": {
+          "x": 268.8125,
+          "y": 54.125,
+          "width": 34.125,
+          "height": 34.125
+        },
+        ".discovery-search-field": {
+          "x": 20.46875,
+          "y": 321.234375,
+          "width": 279.0625,
+          "height": 39.25
+        },
+        ".discovery-category-circle": {
+          "x": 26.34375,
+          "y": 394.59375,
+          "width": 47.78125,
+          "height": 47.78125
+        },
+        ".discovery-section-heading": {
+          "x": 20.46875,
+          "y": 491.84375,
+          "width": 279.0625,
+          "height": 24.390625
+        },
+        ".discovery-village-card": {
+          "x": 17.0625,
+          "y": 529.875,
+          "width": 285.875,
+          "height": 226.703125
+        },
+        ".discovery-photo": {
+          "x": 18.0625,
+          "y": 530.875,
+          "width": 283.875,
+          "height": 129.703125
+        },
+        ".uni-tabbar": {
+          "x": 0,
+          "y": 870,
+          "width": 320,
+          "height": 50
+        }
+      },
+      "overflow": false,
+      "pageErrors": []
+    },
+    {
+      "width": 362,
+      "geometry": {
+        ".discovery-hero": {
+          "x": 0,
+          "y": 0,
+          "width": 362,
+          "height": 420.609375
+        },
+        ".discovery-brand": {
+          "x": 23.15625,
+          "y": 54.75,
+          "width": 271.28125,
+          "height": 72.375
+        },
+        ".discovery-hero-copy": {
+          "x": 23.15625,
+          "y": 231.40625,
+          "width": 323.40625,
+          "height": 119.46875
+        },
+        ".discovery-search-circle": {
+          "x": 304.09375,
+          "y": 58.609375,
+          "width": 38.609375,
+          "height": 38.609375
+        },
+        ".discovery-search-field": {
+          "x": 23.15625,
+          "y": 360.78125,
+          "width": 315.6875,
+          "height": 44.390625
+        },
+        ".discovery-category-circle": {
+          "x": 29.796875,
+          "y": 443.765625,
+          "width": 54.046875,
+          "height": 54.046875
+        },
+        ".discovery-section-heading": {
+          "x": 23.15625,
+          "y": 553.796875,
+          "width": 315.6875,
+          "height": 27.59375
+        },
+        ".discovery-village-card": {
+          "x": 19.296875,
+          "y": 596.828125,
+          "width": 323.40625,
+          "height": 256.1875
+        },
+        ".discovery-photo": {
+          "x": 20.296875,
+          "y": 597.828125,
+          "width": 321.40625,
+          "height": 146.71875
+        },
+        ".uni-tabbar": {
+          "x": 0,
+          "y": 870,
+          "width": 362,
+          "height": 50
+        }
+      },
+      "overflow": false,
+      "pageErrors": []
+    },
+    {
+      "width": 414,
+      "geometry": {
+        ".discovery-hero": {
+          "x": 0,
+          "y": 0,
+          "width": 414,
+          "height": 478.15625
+        },
+        ".discovery-brand": {
+          "x": 26.484375,
+          "y": 59.734375,
+          "width": 310.25,
+          "height": 82.765625
+        },
+        ".discovery-hero-copy": {
+          "x": 26.484375,
+          "y": 261.765625,
+          "width": 369.859375,
+          "height": 136.578125
+        },
+        ".discovery-search-circle": {
+          "x": 347.765625,
+          "y": 64.15625,
+          "width": 44.15625,
+          "height": 44.15625
+        },
+        ".discovery-search-field": {
+          "x": 26.484375,
+          "y": 409.71875,
+          "width": 361.03125,
+          "height": 50.78125
+        },
+        ".discovery-category-circle": {
+          "x": 34.09375,
+          "y": 504.640625,
+          "width": 61.8125,
+          "height": 61.8125
+        },
+        ".discovery-section-heading": {
+          "x": 26.484375,
+          "y": 630.46875,
+          "width": 361.03125,
+          "height": 31.5625
+        },
+        ".discovery-village-card": {
+          "x": 22.078125,
+          "y": 679.6875,
+          "width": 369.84375,
+          "height": 292.6875
+        },
+        ".discovery-photo": {
+          "x": 23.078125,
+          "y": 680.6875,
+          "width": 367.84375,
+          "height": 167.796875
+        },
+        ".uni-tabbar": {
+          "x": 0,
+          "y": 870,
+          "width": 414,
+          "height": 50
+        }
+      },
+      "overflow": false,
+      "pageErrors": []
+    }
+  ],
+  "checks": [
+    "Top search focuses input; Enter searches original village list with keyword.",
+    "Returning from search retains input state.",
+    "Mock favorite toggles both ways and does not trigger detail navigation.",
+    "Village photo opens existing detail route with actual id.",
+    "Category uses existing recommend Tab navigation.",
+    "Failed landscape and cover requests use shared placeholder; search remains usable."
+  ]
+}

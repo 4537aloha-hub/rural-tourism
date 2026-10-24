@@ -177,12 +177,12 @@ test('11R-B发现页：搜索与四类入口沿用原导航，未加载风景时
 		}),
 	);
 	try {
-		const input = nodes(ui.root).find((n) => n.type === 'input')!;
-		assert.equal(input.props.placeholder, '搜索乡村、景点或特色体验');
-		(input.props['onUpdate:modelValue'] as (value: string) => void)('  茶山  ');
+		const hero = nodes(ui.root).find((n) => typeof n.props.onSearch === 'function')!;
+		(hero.props['onUpdate:modelValue'] as (value: string) => void)('  茶山  ');
 		await flush();
-		(input.props.onConfirm as () => void)();
-		for (const label of ['生态自然', '乡村民宿', '亲子体验', '田园采摘']) {
+		assert.equal(hero.props.modelValue, '  茶山  ');
+		(hero.props.onSearch as (value: string) => void)('茶山');
+		for (const label of ['生态自然', '乡间小住', '亲子时光', '田园采摘']) {
 			const button = nodes(ui.root).find((n) => n.type === 'button' && text(n) === label)!;
 			(button.props.onClick as () => void)();
 		}
@@ -193,16 +193,123 @@ test('11R-B发现页：搜索与四类入口沿用原导航，未加载风景时
 			['', 5],
 			['', 7],
 		]);
-		assert.doesNotMatch(text(ui.root), /走进山野之间/);
-		const hero = nodes(ui.root).find((n) => n.props.src === '/static/images/tea-village.jpg')!;
-		(hero.props.onLoad as () => void)();
-		await flush();
-		assert.match(text(ui.root), /演示图片 · AI 示意/);
-		(hero.props.onError as () => void)();
-		await flush();
-		assert.doesNotMatch(text(ui.root), /走进山野之间/);
+		assert.doesNotMatch(text(ui.root), /生态好去处|浏览全部乡村|COUNTRYSIDE/);
 	} finally {
 		ui.close();
+	}
+});
+
+test('指定发现图：沉浸头图搜索、焦点和失败状态保留功能，不显示假状态栏', async () => {
+	const searches: (string | undefined)[] = [];
+	const props = reactive({
+		modelValue: '',
+		'onUpdate:modelValue': (value: string) => {
+			props.modelValue = value;
+		},
+		onSearch: (value?: string) => searches.push(value),
+	});
+	const ui = mount(component('../components/DiscoveryHero.vue'), props);
+	try {
+		const input = () => nodes(ui.root).find((n) => n.type === 'input')!;
+		assert.equal(input().props.placeholder, '搜索乡村、特色、活动...');
+		(input().props.onInput as (event: { detail: { value: string } }) => void)({
+			detail: { value: '  茶山  ' },
+		});
+		await flush();
+		(input().props.onConfirm as () => void)();
+		assert.deepEqual(searches, ['茶山']);
+		const focus = nodes(ui.root).find((n) => n.props['aria-label'] === '聚焦乡村搜索')!;
+		await (focus.props.onClick as () => Promise<void>)();
+		await flush();
+		assert.equal(input().props.focus, true);
+		const image = nodes(ui.root).find((n) => n.props.src === '/static/images/tea-village.jpg')!;
+		(image.props.onLoad as () => void)();
+		await flush();
+		assert.match(text(ui.root), /山野有风，乡村有你。发现不一样的乡村生活/);
+		assert.match(text(ui.root), /AI 示意/);
+		assert.doesNotMatch(text(ui.root), /9:41/);
+		(image.props.onError as () => void)();
+		await flush();
+		assert.doesNotMatch(text(ui.root), /山野有风/);
+		assert.ok(input());
+	} finally {
+		ui.close();
+	}
+});
+
+test('指定发现图：生态分保留一位显示的约字，优选看原分，缺失及演示混入不显示假分', async () => {
+	const props = reactive({
+		village: structuredClone(DEMO_VILLAGES[0]!),
+		saved: false,
+		busy: false,
+	});
+	props.village.environment.totalScore = 89.99985;
+	const ui = mount(component('../components/DiscoveryVillageCard.vue'), props);
+	const score = () =>
+		nodes(ui.root).find((n) => String(n.props.class).split(' ').includes('discovery-score'))!;
+	try {
+		assert.match(text(score()), /约90.0/);
+		assert.match(text(ui.root), /演示生态评分/);
+		assert.doesNotMatch(text(ui.root), /生态优选/);
+		props.village.environment.totalScore = 90;
+		await flush();
+		assert.match(text(ui.root), /生态优选/);
+		props.village.environment.totalScore = 0;
+		await flush();
+		assert.equal(text(score()), '0.0');
+		props.village.environment.totalScore = null;
+		await flush();
+		assert.equal(text(score()), '数据不足');
+		props.village.environment.totalScore = 90;
+		props.village.sourceType = 'manual';
+		await flush();
+		assert.equal(text(score()), '数据不足');
+		assert.match(text(ui.root), /演示数据已隔离/);
+		const image = nodes(ui.root).find((n) => n.props.src === props.village.cover)!;
+		(image.props.onError as () => void)();
+		await flush();
+		assert.doesNotMatch(text(ui.root), /AI 示意/);
+	} finally {
+		ui.close();
+	}
+});
+
+test('指定发现图：专用卡片将收藏与详情回传原父组件业务', async () => {
+	const village = DEMO_VILLAGES[0]!;
+	const session = reactive({
+		preferences: defaultPreferences(),
+		favoriteIds: [] as number[],
+		pendingFavorites: [] as number[],
+		toggleFavorite: async (id: number) => {
+			session.favoriteIds.push(id);
+			return true;
+		},
+	});
+	const global = globalThis as unknown as { uni: typeof uni };
+	const before = global.uni;
+	global.uni = { showToast: () => {} } as unknown as typeof uni;
+	const opened: number[] = [];
+	const ui = mount(
+		component('../components/VillageCard.vue', {
+			'../stores/session': { useSessionStore: () => session },
+			'../stores/comparison': {
+				useComparisonStore: () => ({ entries: [], toggle: () => '' }),
+			},
+			'../utils/navigation': { openVillage: (id: number) => opened.push(id) },
+		}),
+		{ village, presentation: 'reference-discover' },
+	);
+	try {
+		const child = () => nodes(ui.root).find((n) => typeof n.props.onFavorite === 'function')!;
+		assert.equal(child().props.saved, false);
+		await (child().props.onFavorite as () => Promise<void>)();
+		await flush();
+		assert.equal(child().props.saved, true);
+		(child().props.onOpen as () => void)();
+		assert.deepEqual(opened, [village.id]);
+	} finally {
+		ui.close();
+		global.uni = before;
 	}
 });
 
@@ -1055,7 +1162,11 @@ test('9C实际首页：重复onShow不重复预览，隐藏后迟到响应不更
 	const hooks = pageHooks();
 	let reads = 0,
 		previews = 0;
-	const response = { items: [], villages: [], meta: {} };
+	const response = {
+		items: [{ villageId: DEMO_VILLAGES[0]!.id }],
+		villages: [DEMO_VILLAGES[0]!],
+		meta: {},
+	};
 	const waiting = delayed<typeof response>();
 	const ui = mount(
 		component('../pages/index/index.vue', {
@@ -1140,7 +1251,7 @@ test('回滚后首页生态友好列表：无有效评分时不生成高分卡�
 	);
 	hooks.fire('show');
 	await flush();
-	assert.match(text(ui.root), /生态好去处/);
+	assert.match(text(ui.root), /为你精选/);
 	assert.equal(nodes(ui.root).filter((n) => n.props.village).length, 0);
 	assert.doesNotMatch(text(ui.root), /生态参考\s+\d/);
 	ui.close();
