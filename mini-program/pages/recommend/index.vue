@@ -6,6 +6,7 @@ import FeedbackState from '../../components/FeedbackState.vue';
 import VillageCard from '../../components/VillageCard.vue';
 import ComparisonTray from '../../components/ComparisonTray.vue';
 import ListMore from '../../components/ListMore.vue';
+import TravelGlyph from '../../components/TravelGlyph.vue';
 import { tourismApi, DATA_SOURCE } from '../../api/tourism';
 import { SORT_OPTIONS, TAGS, tagNames } from '../../config/tourism';
 import { useSessionStore } from '../../stores/session';
@@ -22,6 +23,7 @@ const loading = ref(true),
 const villages = ref<Village[]>([]),
 	result = ref<RecommendationResponse | null>(null);
 const resultPreferences = ref<Preferences | null>(null);
+const showResultNotes = ref(false);
 let requestId = 0;
 const scope = usePageScope(
 	() => session.authRevision,
@@ -72,6 +74,41 @@ const preferenceLabel = computed(
 		tagNames(quickTag.value ? [quickTag.value] : session.preferences.tagIds).join(' · ') ||
 		'尚未选择旅游兴趣',
 );
+
+const hasPreferences = computed(
+	() =>
+		!!quickTag.value ||
+		session.preferences.tagIds.length > 0 ||
+		typeof session.preferences.budgetMin === 'number' ||
+		typeof session.preferences.budgetMax === 'number' ||
+		typeof session.preferences.distanceLimitKm === 'number' ||
+		session.preferences.weightMode === 'custom',
+);
+const preferenceSummary = computed(() => {
+	const p = session.preferences;
+	const budget =
+		typeof p.budgetMin === 'number' && typeof p.budgetMax === 'number'
+			? `¥${p.budgetMin}–${p.budgetMax}/人`
+			: typeof p.budgetMax === 'number'
+				? `¥${p.budgetMax}以内/人`
+				: typeof p.budgetMin === 'number'
+					? `¥${p.budgetMin}起/人`
+					: '不限预算';
+	const distance =
+		typeof p.distanceLimitKm === 'number' ? `${p.distanceLimitKm}km 内` : '不限距离';
+	return [preferenceLabel.value, budget, distance].join(' · ');
+});
+const distanceAvailable = computed(
+	() =>
+		!!session.preferences.origin &&
+		(result.value?.items ?? []).some(
+			(item) =>
+				typeof item.distanceKm === 'number' &&
+				Number.isFinite(item.distanceKm) &&
+				item.distanceKm >= 0,
+		),
+);
+
 async function load() {
 	if (!scope.active || (loading.value && requestId > 0)) return;
 	const ticket = scope.begin();
@@ -110,7 +147,7 @@ async function load() {
 	}
 }
 function changeSort(value: SortMode) {
-	if (loading.value) return;
+	if (loading.value || sort.value === value) return;
 	sort.value = value;
 	void load();
 }
@@ -152,64 +189,71 @@ onShow(() => {
 });
 </script>
 <template>
-	<view class="page">
-		<DemoNotice /><text class="eyebrow">FIND YOUR COUNTRYSIDE</text
-		><text class="page-title">让风景，刚好适合你。</text
-		><text class="page-subtitle">每一次推荐，都有自己的理由。</text>
-		<view class="preference-panel" @click="openPreferences"
-			><view
-				><text class="preference-title">你的旅行偏好</text
-				><text class="preference-copy">{{ preferenceLabel }}</text></view
-			><text class="section-link">设置偏好 →</text></view
-		>
-		<view v-if="quickTag" class="quick-filter row-between"
-			><text>快捷分类：{{ TAGS.find((tag) => tag.id === quickTag)?.name }}</text
-			><button class="inline-action" :disabled="loading" @click="clearTag">
-				清除分类
-			</button></view
-		>
-		<view class="search"
-			><text class="search-symbol">⌕</text
-			><input
+	<view class="page recommend-page">
+		<view class="recommend-header">
+			<text class="page-title">为你推荐</text>
+			<text class="page-subtitle">找到适合你的乡村旅行目的地</text>
+		</view>
+		<button class="preference-panel" @click="openPreferences">
+			<view class="preference-icon"><TravelGlyph name="leaf" /></view>
+			<view class="preference-content">
+				<text class="preference-title">旅行偏好</text>
+				<text class="preference-copy">{{
+					hasPreferences ? preferenceSummary : '选择兴趣、预算与出行范围'
+				}}</text>
+			</view>
+			<text class="preference-edit"
+				>{{ hasPreferences ? '修改' : '去设置' }} <text>›</text></text
+			>
+		</button>
+		<view v-if="quickTag" class="quick-filter row-between">
+			<text>当前分类 · {{ TAGS.find((tag) => tag.id === quickTag)?.name }}</text>
+			<button class="clear-filter" :disabled="loading" @click="clearTag">清除</button>
+		</view>
+		<view class="search recommend-search">
+			<TravelGlyph name="search" />
+			<input
 				v-model="keyword"
 				placeholder="搜索推荐中的乡村或特色"
 				maxlength="100"
 				confirm-type="search"
-			/><button v-if="keyword" class="search-action" @click="keyword = ''">清除</button></view
-		>
-		<ComparisonTray />
-		<button class="inline-action" :disabled="loading" @click="retryLoad">重新生成推荐</button>
-		<text v-if="result" class="status-note"
-			>以下为本次生成的推荐快照，不代表实时生态监测；返回保留展开，需最新资料可主动重新生成。</text
-		>
-		<scroll-view scroll-x class="sort-scroll"
-			><view class="sort-list"
-				><button
+			/>
+			<button v-if="keyword" class="search-action" @click="keyword = ''">清除</button>
+		</view>
+		<scroll-view scroll-x class="sort-scroll" :show-scrollbar="false">
+			<view class="sort-list">
+				<button
 					v-for="option in SORT_OPTIONS"
 					:key="option.value"
 					class="sort-option"
 					:class="{ active: sort === option.value }"
+					:aria-pressed="sort === option.value"
 					:disabled="loading"
 					@click="changeSort(option.value)"
 				>
-					{{ option.label }}</button
-				><button
+					{{ option.label }}
+				</button>
+				<button
+					v-if="distanceAvailable || sort === 'distance'"
 					class="sort-option"
 					:class="{ active: sort === 'distance' }"
-					:disabled="loading || !session.preferences.origin"
+					:aria-pressed="sort === 'distance'"
+					:disabled="loading || !distanceAvailable"
 					@click="changeSort('distance')"
 				>
 					距离最近
-				</button></view
-			></scroll-view
-		>
-		<view v-if="!loading && !error" class="result-heading row-between"
-			><text
-				>找到 <text class="result-count">{{ rows.length }}</text> 个乡野去处</text
-			><text class="result-note">{{
-				sort === 'recommended' ? '按匹配指数排序' : '保留原推荐指数'
-			}}</text></view
-		>
+				</button>
+			</view>
+		</scroll-view>
+		<view class="result-heading">
+			<text>{{
+				loading ? '正在匹配乡村' : error ? '推荐暂不可用' : `${rows.length} 个匹配乡村`
+			}}</text>
+			<button class="regenerate" :disabled="loading" @click="retryLoad">
+				重新生成 <text>↻</text>
+			</button>
+		</view>
+		<ComparisonTray />
 		<FeedbackState
 			loading-title="正在生成乡村推荐"
 			:loading="loading"
@@ -224,14 +268,16 @@ onShow(() => {
 			:action-text="error ? '重新加载' : '调整偏好'"
 			@action="error ? retryLoad() : openPreferences()"
 		/>
-		<template v-if="!loading && !error"
-			><VillageCard
+		<template v-if="!loading && !error">
+			<VillageCard
 				v-for="item in visibleRows"
 				:key="item.village.id"
 				:village="item.village"
 				:recommendation="item.recommendation"
 				:recommendation-preferences="resultPreferences"
-			/><ListMore
+				presentation="recommend"
+			/>
+			<ListMore
 				v-if="rows.length"
 				:loading="false"
 				:has-more="visibleCount < rows.length"
@@ -239,119 +285,260 @@ onShow(() => {
 				:total="rows.length"
 				@more="showMore"
 			/>
-			<view v-if="result" class="data-footnote"
-				>{{
-					result.meta.excludedInsufficientData
-				}}
-				个乡村资料不足（生态评价、费用或坐标缺失），未参与推荐；缺失值不按0分补齐。<text
-					v-if="result.meta.excludedInsufficientResources"
-					>旅游资源评价待录入，排除
-					{{ result.meta.excludedInsufficientResources }} 个。</text
-				><text v-if="result.meta.filteredBudget"
-					>预算条件排除 {{ result.meta.filteredBudget }} 个。</text
-				><text v-if="result.meta.filteredDistance"
-					>距离条件排除 {{ result.meta.filteredDistance }} 个。</text
-				><text v-if="result.meta.excludedInvalidData"
-					>评分或坐标无效，排除 {{ result.meta.excludedInvalidData }} 个。</text
-				><text
-					v-if="
-						result.meta.totalEligible !== undefined &&
-						result.meta.totalEligible > result.items.length
-					"
-					>共有 {{ result.meta.totalEligible }} 个符合条件的乡村，当前展示前
-					{{ result.items.length }} 个。</text
-				><text class="rule-note section-link" @click="openVillageList()"
-					>浏览全部乡村 →</text
-				><text class="rule-note"
-					>{{ DATA_SOURCE === 'api' ? '服务端规则' : '本机演示规则' }}：{{
-						result.meta.ruleVersion
-					}}
-					· 评分与理由可在详情查看</text
-				><text v-if="DATA_SOURCE === 'api'" class="rule-note">{{
-					result.meta.runId ? '本次推荐已保存到当前账号' : '未连接账号，本次推荐不保存'
-				}}</text></view
-			></template
-		>
+			<view v-if="result" class="recommendation-notes">
+				<text class="snapshot-note">本次推荐基于已载入资料，生态评价非实时监测。</text>
+				<button
+					class="notes-toggle"
+					:aria-expanded="showResultNotes"
+					@click="showResultNotes = !showResultNotes"
+				>
+					推荐范围与规则 <text>{{ showResultNotes ? '−' : '＋' }}</text>
+				</button>
+				<view v-if="showResultNotes" class="data-footnote">
+					<text>返回页面保留本次排序与展开数量，获取最新资料请主动重新生成。</text>
+					<text
+						>{{
+							result.meta.excludedInsufficientData
+						}}
+						个乡村资料不足（生态评价、费用或坐标缺失），未参与推荐；缺失值不按0分补齐。</text
+					>
+					<text v-if="result.meta.excludedInsufficientResources"
+						>旅游资源评价待录入，排除
+						{{ result.meta.excludedInsufficientResources }} 个。</text
+					>
+					<text v-if="result.meta.filteredBudget"
+						>预算条件排除 {{ result.meta.filteredBudget }} 个。</text
+					>
+					<text v-if="result.meta.filteredDistance"
+						>距离条件排除 {{ result.meta.filteredDistance }} 个。</text
+					>
+					<text v-if="result.meta.excludedInvalidData"
+						>评分或坐标无效，排除 {{ result.meta.excludedInvalidData }} 个。</text
+					>
+					<text
+						v-if="
+							result.meta.totalEligible !== undefined &&
+							result.meta.totalEligible > result.items.length
+						"
+						>共有 {{ result.meta.totalEligible }} 个符合条件的乡村，当前展示前
+						{{ result.items.length }} 个。</text
+					>
+					<button class="all-villages" @click="openVillageList()">浏览全部乡村 ›</button>
+					<text
+						>{{ DATA_SOURCE === 'api' ? '服务端规则' : '本机演示规则' }}：{{
+							result.meta.ruleVersion
+						}}
+						· 评分与理由可在详情查看</text
+					>
+					<text v-if="DATA_SOURCE === 'api'">{{
+						result.meta.runId
+							? '本次推荐已保存到当前账号'
+							: '未连接账号，本次推荐不保存'
+					}}</text>
+				</view>
+			</view>
+		</template>
+		<view class="recommend-source"><DemoNotice /></view>
 	</view>
 </template>
 <style scoped lang="scss">
+@use '../../styles/tokens' as t;
+.recommend-page {
+	padding-top: 24rpx;
+}
+.recommend-header .page-title {
+	margin-top: 0;
+	font-size: 44rpx;
+}
+.recommend-header .page-subtitle {
+	margin-top: 8rpx;
+}
 .preference-panel {
-	margin-top: 30rpx;
-	border: 1rpx solid #dfe6d0;
-	background: #edf1e1;
-	padding: 26rpx;
-	border-radius: 18rpx;
 	display: flex;
-	justify-content: space-between;
 	align-items: center;
-	gap: 18rpx;
+	gap: 16rpx;
+	width: 100%;
+	margin: 32rpx 0 0;
+	padding: 24rpx;
+	background: t.$color-surface-soft;
+	color: t.$color-text;
+	border-radius: t.$radius-card;
+	text-align: left;
+	line-height: 1.5;
+}
+.preference-panel::after {
+	border: 0;
+}
+.preference-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 64rpx;
+	height: 64rpx;
+	flex-shrink: 0;
+	color: t.$color-sage;
+}
+.preference-content {
+	flex: 1;
+	min-width: 0;
 }
 .preference-title {
-	font-size: 28rpx;
-	display: block;
+	font-size: t.$font-body;
 	font-weight: 600;
+	display: block;
 }
 .preference-copy {
 	display: block;
-	margin-top: 10rpx;
-	font-size: 23rpx;
-	color: #768667;
+	margin-top: 8rpx;
+	font-size: t.$font-caption;
+	color: t.$color-text-secondary;
+	overflow-wrap: anywhere;
 }
-.preference-panel .section-link {
-	white-space: nowrap;
+.preference-edit {
+	flex-shrink: 0;
+	font-size: t.$font-caption;
+	color: t.$color-primary;
+}
+.preference-edit text {
+	font-size: 32rpx;
+	margin-left: 4rpx;
 }
 .quick-filter {
-	font-size: 24rpx;
-	color: #6d8060;
-	margin-top: 20rpx;
+	margin-top: 16rpx;
+	font-size: t.$font-caption;
+	color: t.$color-text-secondary;
+}
+.clear-filter {
+	min-height: 80rpx;
+	margin: 0;
+	padding: 8rpx 16rpx;
+	line-height: 1.5;
+	display: flex;
+	align-items: center;
+	background: transparent;
+	color: t.$color-primary;
+	font-size: t.$font-caption;
+}
+.recommend-search {
+	margin: 24rpx 0 16rpx;
+	padding-left: 16rpx;
+	gap: 12rpx;
+}
+.recommend-search .travel-glyph {
+	color: t.$color-text-muted;
 }
 .sort-scroll {
 	white-space: nowrap;
-	margin-bottom: 25rpx;
+	width: 100%;
+	border-bottom: t.$border;
 }
 .sort-list {
 	display: inline-flex;
-	gap: 22rpx;
+	align-items: center;
+	gap: 28rpx;
+	min-width: 100%;
 }
 .sort-option {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
 	margin: 0;
-	padding: 12rpx 0;
-	font-size: 25rpx;
-	line-height: 1.6;
-	color: #8c937f;
-	background: none;
+	padding: 20rpx 0;
+	min-height: 88rpx;
 	border-radius: 0;
-	border-bottom: 3rpx solid transparent;
+	border-bottom: 4rpx solid transparent;
+	background: transparent;
+	color: t.$color-text-secondary;
+	line-height: 1.5;
+	font-size: t.$font-small;
 }
 .sort-option.active {
-	color: #365e41;
-	border-color: #57774a;
+	color: t.$color-primary;
 	font-weight: 600;
+	border-bottom-color: t.$color-primary;
 }
 .sort-option[disabled] {
-	color: #bec4b4;
-	background: none;
+	background: transparent;
 }
 .result-heading {
-	font-size: 26rpx;
-	margin: 0 0 24rpx;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 16rpx;
+	margin: 8rpx 0;
+	font-size: t.$font-caption;
+	color: t.$color-text-secondary;
 }
-.result-count {
-	color: #426b46;
-	font-weight: 600;
+.regenerate {
+	display: flex;
+	align-items: center;
+	gap: 8rpx;
+	min-height: 88rpx;
+	margin: 0;
+	padding: 12rpx 0 12rpx 16rpx;
+	background: transparent;
+	color: t.$color-primary;
+	border-radius: 0;
+	font-size: t.$font-caption;
+	line-height: 1.5;
 }
-.result-note {
-	color: #99a08b;
-	font-size: 21rpx;
+.regenerate text {
+	font-size: 32rpx;
+}
+.clear-filter::after,
+.regenerate::after,
+.notes-toggle::after,
+.all-villages::after {
+	border: 0;
+}
+.recommendation-notes {
+	border-top: t.$border;
+	margin-top: 8rpx;
+	padding-top: 24rpx;
+}
+.snapshot-note {
+	display: block;
+	font-size: t.$font-caption;
+	color: t.$color-text-secondary;
+	line-height: 1.6;
+}
+.notes-toggle {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+	min-height: 88rpx;
+	margin: 0;
+	padding: 12rpx 0;
+	background: transparent;
+	font-size: t.$font-caption;
+	color: t.$color-primary;
+	line-height: 1.5;
 }
 .data-footnote {
-	color: #969d88;
-	font-size: 22rpx;
-	line-height: 1.8;
-	padding: 10rpx 0 28rpx;
+	color: t.$color-text-secondary;
+	font-size: t.$font-caption;
+	line-height: 1.7;
+	overflow-wrap: anywhere;
 }
-.rule-note {
+.data-footnote > text {
 	display: block;
-	margin-top: 10rpx;
+	margin-top: 8rpx;
+}
+.all-villages {
+	background: transparent;
+	color: t.$color-primary;
+	padding: 12rpx 0;
+	margin: 0;
+	min-height: 88rpx;
+	display: flex;
+	align-items: center;
+	font-size: t.$font-caption;
+	text-align: left;
+	line-height: 1.5;
+}
+.recommend-source {
+	margin-top: 24rpx;
 }
 </style>

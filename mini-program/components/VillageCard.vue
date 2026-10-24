@@ -15,6 +15,8 @@ const props = defineProps<{
 	recommendation?: Recommendation;
 	recommendationPreferences?: Preferences | null;
 	compact?: boolean;
+	// 仅发现/推荐页显式启用；其他页面维持原有结构。
+	presentation?: 'discover' | 'recommend';
 }>();
 const session = useSessionStore();
 const comparison = useComparisonStore();
@@ -54,7 +56,7 @@ async function favorite() {
 }
 </script>
 <template>
-	<view class="village-card" :class="{ compact }">
+	<view class="village-card" :class="{ compact, 'travel-card': presentation }">
 		<view class="card-photo" @click="openVillage(village.id)">
 			<ContentImage
 				:src="village.cover"
@@ -65,11 +67,11 @@ async function favorite() {
 			<view v-if="village.cover && !imageFailed" class="photo-label">{{
 				imageLabel(village.provenance, village.sourceType)
 			}}</view>
-			<view class="eco-pill"
+			<view v-if="!presentation" class="eco-pill"
 				><EcoBadge :village="village" :recommendation="recommendation"
 			/></view>
 		</view>
-		<view class="card-body">
+		<view v-if="!presentation" class="card-body">
 			<view class="row-between"
 				><text class="card-title" @click="openVillage(village.id)">{{ village.name }}</text
 				><button
@@ -119,6 +121,65 @@ async function favorite() {
 						: '加入对比 ＋'
 				}}
 			</button>
+		</view>
+		<view v-else class="travel-body">
+			<view class="row-between">
+				<text class="card-title" @click="openVillage(village.id)">{{ village.name }}</text>
+				<button
+					class="favorite-button"
+					:disabled="session.pendingFavorites.includes(village.id)"
+					:aria-label="`${session.favoriteIds.includes(village.id) ? '取消收藏' : '收藏'}${village.name}`"
+					@click="favorite"
+				>
+					{{ session.favoriteIds.includes(village.id) ? '♥' : '♡' }}
+				</button>
+			</view>
+			<text class="travel-address">{{ village.address || '地区待补充' }}</text>
+			<text v-if="village.subtitle" class="travel-brief">{{ village.subtitle }}</text>
+			<view class="travel-ecology"
+				><EcoBadge :village="village" :recommendation="recommendation"
+			/></view>
+			<RecommendationExplanation
+				v-if="presentation === 'recommend' && recommendation"
+				:village="village"
+				:recommendation="recommendation"
+				:preferences="recommendationPreferences"
+				concise
+			/>
+			<text v-if="presentation === 'recommend'" class="travel-price"
+				>{{ costText(village.averageCost)
+				}}<text v-if="village.averageCost !== null" class="travel-price-unit">
+					/
+					{{
+						village.provenance?.kind === 'demo' || village.sourceType === 'demo'
+							? '人均示例'
+							: '人均参考'
+					}}</text
+				></text
+			>
+			<view class="travel-actions">
+				<button class="travel-action" @click="openVillage(village.id)">
+					查看详情 <text>›</text>
+				</button>
+				<button
+					class="travel-action"
+					:aria-label="`查看${village.name}生态评价`"
+					@click="openVillage(village.id)"
+				>
+					生态评价 <text>›</text>
+				</button>
+				<button
+					class="travel-action compare-action"
+					:aria-pressed="comparison.entries.some((entry) => entry.id === village.id)"
+					@click.stop="toggleComparison"
+				>
+					{{
+						comparison.entries.some((entry) => entry.id === village.id)
+							? '已选对比'
+							: '加入对比'
+					}}
+				</button>
+			</view>
 		</view>
 	</view>
 </template>
@@ -235,5 +296,75 @@ async function favorite() {
 }
 .compact .card-photo {
 	height: 270rpx;
+}
+.travel-card .card-photo {
+	height: 340rpx;
+}
+.travel-body {
+	padding: 8rpx 24rpx 0;
+}
+.travel-address {
+	display: block;
+	font-size: t.$font-caption;
+	color: t.$color-text-secondary;
+	margin-top: -8rpx;
+	overflow-wrap: anywhere;
+}
+.travel-brief {
+	display: block;
+	font-size: t.$font-small;
+	line-height: 1.6;
+	margin-top: 12rpx;
+	color: t.$color-text-secondary;
+	overflow-wrap: anywhere;
+}
+.travel-ecology {
+	margin-top: 16rpx;
+}
+.travel-price {
+	display: block;
+	margin-top: 16rpx;
+	color: t.$color-primary;
+	font-size: t.$font-body;
+	font-weight: 600;
+}
+.travel-price-unit {
+	font-size: t.$font-caption;
+	font-weight: 400;
+	color: t.$color-text-muted;
+}
+.travel-actions {
+	display: flex;
+	flex-wrap: wrap;
+	column-gap: 24rpx;
+	border-top: t.$border;
+	margin-top: 16rpx;
+}
+.travel-action {
+	display: flex;
+	align-items: center;
+	gap: 8rpx;
+	min-height: t.$control-height;
+	margin: 0;
+	padding: 12rpx 0;
+	background: transparent;
+	color: t.$color-primary;
+	font-size: t.$font-caption;
+	line-height: 1.5;
+	border-radius: 0;
+}
+.travel-action::after {
+	border: 0;
+}
+.travel-action text {
+	font-size: 32rpx;
+}
+.compare-action {
+	margin-left: auto;
+	color: t.$color-text-secondary;
+}
+.compare-action[aria-pressed='true'] {
+	color: t.$color-primary;
+	font-weight: 600;
 }
 </style>

@@ -8,6 +8,7 @@ const props = defineProps<{
 	village?: Village | null;
 	recommendation?: Recommendation | null;
 	preferences?: Preferences | null;
+	concise?: boolean;
 }>();
 const expanded = ref(false);
 const model = computed(() =>
@@ -22,10 +23,10 @@ watch(
 const numberText = (value: number | null, digits = 1) => displayScore(value, digits);
 </script>
 <template>
-	<view class="recommendation-explanation">
+	<view class="recommendation-explanation" :class="{ concise }">
 		<view class="row-between"
-			><text class="explanation-title">推荐总分</text
-			><text class="total">{{
+			><text class="explanation-title">{{ concise ? '推荐理由' : '推荐总分' }}</text
+			><text v-if="!concise" class="total">{{
 				model.total === null ? '数据不足 / 未入选' : displayScore(model.total, 1) + ' / 100'
 			}}</text></view
 		>
@@ -41,7 +42,9 @@ const numberText = (value: number | null, digits = 1) => displayScore(value, dig
 			<text v-if="!model.reasons.length" class="note"
 				>后端未提供文字理由，可展开查看返回的评分依据。</text
 			>
-			<text class="note">推荐总分反映本次偏好匹配，不等于旅游资源总分或生态总分。</text>
+			<text v-if="!concise || expanded" class="note"
+				>推荐总分反映本次偏好匹配，不等于旅游资源总分或生态总分。</text
+			>
 			<button
 				class="explanation-toggle"
 				:aria-expanded="expanded"
@@ -50,6 +53,14 @@ const numberText = (value: number | null, digits = 1) => displayScore(value, dig
 				{{ expanded ? '收起推荐依据 −' : '为什么推荐 · 查看依据 ＋' }}
 			</button>
 			<view v-if="expanded" class="expanded">
+				<view v-if="concise" class="row-between concise-total"
+					><text>本次推荐总分</text
+					><text>{{
+						model.total === null
+							? '数据不足 / 未入选'
+							: displayScore(model.total, 1) + ' / 100'
+					}}</text></view
+				>
 				<text class="section-label">兴趣与预算</text>
 				<text class="reason">{{ model.interest }}</text
 				><text class="reason">{{ model.budget }}</text
@@ -83,10 +94,11 @@ const numberText = (value: number | null, digits = 1) => displayScore(value, dig
 			</view>
 		</template>
 		<text v-else class="reason">{{ model.unavailable }}</text>
-		<text class="note source-note">{{ model.sourceNote }}</text>
+		<text v-if="!concise || expanded" class="note source-note">{{ model.sourceNote }}</text>
 	</view>
 </template>
 <style scoped lang="scss">
+@use '../styles/tokens' as t;
 .recommendation-explanation {
 	margin-top: 20rpx;
 	padding-top: 18rpx;
@@ -155,5 +167,40 @@ const numberText = (value: number | null, digits = 1) => displayScore(value, dig
 }
 .source-note {
 	padding-top: 8rpx;
+}
+.concise {
+	color: t.$color-text;
+	font-size: t.$font-small;
+	margin-top: t.$space-1;
+	padding-top: t.$space-1;
+}
+.concise .source-badge {
+	background: transparent;
+	color: t.$color-text-secondary;
+	padding: 0;
+	font-size: t.$font-caption;
+	margin-top: 8rpx;
+}
+.concise .reason {
+	margin-top: 8rpx;
+	color: t.$color-text-secondary;
+}
+.concise .explanation-toggle {
+	min-height: 80rpx;
+	display: flex;
+	align-items: center;
+	padding: 8rpx 0;
+	margin-top: 0;
+	color: t.$color-primary;
+}
+.concise .explanation-toggle::after {
+	border: 0;
+}
+.concise .note {
+	font-size: t.$font-caption;
+}
+.concise-total {
+	margin-top: 16rpx;
+	font-weight: 600;
 }
 </style>

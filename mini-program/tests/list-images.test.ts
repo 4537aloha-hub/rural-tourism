@@ -10,6 +10,8 @@ import { DEMO_VILLAGES } from '../mock/villages';
 import { ApiError } from '../utils/request';
 import { defaultPreferences } from '../config/tourism';
 import { PAGE_SNAPSHOT_TTL_MS } from '../utils/requestContext';
+import { recommendDemo } from '../mock/recommendation';
+import type { Preferences, SortMode } from '../types/tourism';
 
 // 实际SFC的内存宿主；不请求网络，不模拟微信图片解码或原生滚动几何。
 function component(path: string, overrides: Record<string, unknown> = {}) {
@@ -152,6 +154,311 @@ async function flush() {
 	for (let i = 0; i < 12; i++) await Promise.resolve();
 	await nextTick();
 }
+
+test('11R-B发现页：搜索与四类入口沿用原导航，未加载风景时不遮挡缺图状态', async () => {
+	const navigation: unknown[][] = [];
+	const hooks = pageHooks();
+	const ui = mount(
+		component('../pages/index/index.vue', {
+			'@dcloudio/uni-app': hooks.api,
+			'../../stores/session': {
+				useSessionStore: () =>
+					reactive({
+						authRevision: 0,
+						preferences: defaultPreferences(),
+						ensureReady: async () => {},
+					}),
+			},
+			'../../utils/navigation': {
+				explore: (...args: unknown[]) => navigation.push(args),
+				openPreferences: () => navigation.push(['preferences']),
+				openVillageList: (keyword: string) => navigation.push(['list', keyword]),
+			},
+		}),
+	);
+	try {
+		const input = nodes(ui.root).find((n) => n.type === 'input')!;
+		assert.equal(input.props.placeholder, '搜索乡村、景点或特色体验');
+		(input.props['onUpdate:modelValue'] as (value: string) => void)('  茶山  ');
+		await flush();
+		(input.props.onConfirm as () => void)();
+		for (const label of ['生态自然', '乡村民宿', '亲子体验', '田园采摘']) {
+			const button = nodes(ui.root).find((n) => n.type === 'button' && text(n) === label)!;
+			(button.props.onClick as () => void)();
+		}
+		assert.deepEqual(navigation, [
+			['list', '茶山'],
+			['', 1],
+			['', 3],
+			['', 5],
+			['', 7],
+		]);
+		assert.doesNotMatch(text(ui.root), /走进山野之间/);
+		const hero = nodes(ui.root).find((n) => n.props.src === '/static/images/tea-village.jpg')!;
+		(hero.props.onLoad as () => void)();
+		await flush();
+		assert.match(text(ui.root), /演示图片 · AI 示意/);
+		(hero.props.onError as () => void)();
+		await flush();
+		assert.doesNotMatch(text(ui.root), /走进山野之间/);
+	} finally {
+		ui.close();
+	}
+});
+
+test('11R-B推荐页：重复选中不请求，切换沿用返回顺序，搜索和规则展开不发请求', async () => {
+	const hooks = pageHooks();
+	const calls: SortMode[] = [];
+	const session = reactive({
+		authRevision: 0,
+		preferences: defaultPreferences(),
+		ensureReady: async () => {},
+		discovery: null,
+	});
+	const villages = DEMO_VILLAGES.slice(0, 3);
+	const ui = mount(
+		component('../pages/recommend/index.vue', {
+			'@dcloudio/uni-app': hooks.api,
+			'../../stores/session': { useSessionStore: () => session },
+			'../../api/tourism': {
+				DATA_SOURCE: 'mock',
+				tourismApi: {
+					recommend: async (_preferences: Preferences, sort: SortMode) => {
+						calls.push(sort);
+						return {
+							villages,
+							items: (sort === 'distance'
+								? []
+								: [villages[2]!, villages[0]!, villages[1]!]
+							).map((v) => ({
+								villageId: v.id,
+								distanceKm: 0,
+							})),
+							meta: { ruleVersion: 'test', excludedInsufficientData: 0 },
+						};
+					},
+				},
+			},
+		}),
+	);
+	const button = (label: string) =>
+		nodes(ui.root).find((n) => n.type === 'button' && text(n).trim() === label)!;
+	try {
+		hooks.fire('show');
+		await flush();
+		assert.deepEqual(calls, ['recommended']);
+		assert.equal(button('距离最近'), undefined);
+		(button('综合推荐').props.onClick as () => void)();
+		await flush();
+		assert.equal(calls.length, 1);
+		(button('生态最好').props.onClick as () => void)();
+		await flush();
+		assert.deepEqual(calls, ['recommended', 'environment']);
+		assert.equal(button('生态最好').props['aria-pressed'], true);
+		assert.deepEqual(
+			nodes(ui.root)
+				.filter((n) => n.props.presentation === 'recommend')
+				.map((n) => (n.props.village as { id: number }).id),
+			[3, 1, 2],
+		);
+		const input = nodes(ui.root).find((n) => n.type === 'input')!;
+		(input.props['onUpdate:modelValue'] as (value: string) => void)(villages[0]!.name);
+		await flush();
+		assert.equal(nodes(ui.root).filter((n) => n.props.presentation === 'recommend').length, 1);
+		(input.props['onUpdate:modelValue'] as (value: string) => void)('');
+		await flush();
+		const notes = nodes(ui.root).find(
+			(n) => n.type === 'button' && text(n).includes('推荐范围与规则'),
+		)!;
+		(notes.props.onClick as () => void)();
+		await flush();
+		hooks.fire('show');
+		await flush();
+		assert.equal(calls.length, 2);
+		assert.match(text(ui.root), /缺失值不按0分/);
+		session.preferences.origin = { longitude: 120, latitude: 30 };
+		hooks.fire('show');
+		await flush();
+		assert.ok(button('距离最近'));
+		(button('距离最近').props.onClick as () => void)();
+		await flush();
+		assert.equal(calls.at(-1), 'distance');
+		assert.equal(button('距离最近').props['aria-pressed'], true);
+		assert.equal(button('距离最近').props.disabled, true);
+	} finally {
+		ui.close();
+	}
+});
+
+test('11R-B生态专题：只引用实际分项，缺失及真实村演示混入不显示分项或等级', async () => {
+	const props = reactive({ village: structuredClone(DEMO_VILLAGES[0]!) });
+	const ui = mount(component('../components/EcoHighlightCard.vue'), props);
+	try {
+		assert.match(text(ui.root), /演示分项 · 生态资源/);
+		assert.match(text(ui.root), /评价等级/);
+		const image = nodes(ui.root).find((n) => n.props.src)!;
+		(image.props.onError as () => void)();
+		await flush();
+		assert.doesNotMatch(text(ui.root), /AI 示意/);
+		props.village.sourceType = 'manual';
+		await flush();
+		assert.match(text(ui.root), /数据不足/);
+		assert.doesNotMatch(text(ui.root), /演示分项|评价等级/);
+		props.village.environment.sourceType = 'manual';
+		props.village.environment.status = 'insufficient-data';
+		props.village.environment.totalScore = null;
+		await flush();
+		assert.doesNotMatch(text(ui.root), /生态资源.*分/);
+	} finally {
+		ui.close();
+	}
+});
+
+test('11R-B推荐页：失败可重试，空结果引导偏好且不重发推荐或改写偏好', async () => {
+	const hooks = pageHooks();
+	const preferences = defaultPreferences();
+	preferences.tagIds = [1];
+	const before = structuredClone(preferences);
+	let requests = 0,
+		navigations = 0;
+	const ui = mount(
+		component('../pages/recommend/index.vue', {
+			'@dcloudio/uni-app': hooks.api,
+			'../../stores/session': {
+				useSessionStore: () =>
+					reactive({
+						authRevision: 0,
+						preferences,
+						ensureReady: async () => {},
+						discovery: null,
+					}),
+			},
+			'../../utils/navigation': {
+				openPreferences: () => {
+					navigations++;
+				},
+				openVillageList: () => {},
+			},
+			'../../api/tourism': {
+				DATA_SOURCE: 'mock',
+				tourismApi: {
+					recommend: async () => {
+						requests++;
+						if (requests === 1) throw new Error('测试网络不可用');
+						return {
+							items: [],
+							villages: [],
+							meta: { ruleVersion: 'test', excludedInsufficientData: 2 },
+						};
+					},
+				},
+			},
+		}),
+	);
+	const feedback = () =>
+		nodes(ui.root).find((n) => n.props['empty-title'] === '暂时没有匹配的乡村')!;
+	try {
+		hooks.fire('show');
+		await flush();
+		assert.match(String(feedback().props.error), /测试网络不可用/);
+		(feedback().props.onAction as () => void)();
+		await flush();
+		assert.equal(requests, 2);
+		assert.equal(feedback().props.empty, true);
+		(feedback().props.onAction as () => void)();
+		await flush();
+		assert.equal(navigations, 1);
+		hooks.fire('show');
+		await flush();
+		assert.equal(requests, 2);
+		assert.deepEqual(preferences, before);
+	} finally {
+		ui.close();
+	}
+});
+
+test('11R-B推荐理由：精简模式保留真实理由、缺理由降级及完整依据展开，默认模式不变', async () => {
+	const village = structuredClone(DEMO_VILLAGES[0]!);
+	const preferences = defaultPreferences();
+	const recommendation = recommendDemo([village], preferences, 'recommended').items[0]!;
+	const props = reactive({
+		village,
+		recommendation: { ...recommendation, reasons: ['接口返回的测试理由'] },
+		preferences,
+		concise: true,
+	});
+	const ui = mount(component('../components/RecommendationExplanation.vue'), props);
+	try {
+		assert.match(text(ui.root), /接口返回的测试理由/);
+		assert.doesNotMatch(text(ui.root), /本次推荐总分/);
+		props.recommendation = { ...recommendation, reasons: [] };
+		await flush();
+		assert.match(text(ui.root), /后端未提供文字理由/);
+		const toggle = nodes(ui.root).find((n) => n.type === 'button')!;
+		(toggle.props.onClick as (event: { stopPropagation: () => void }) => void)({
+			stopPropagation: () => {},
+		});
+		await flush();
+		assert.match(text(ui.root), /本次推荐总分/);
+		assert.match(text(ui.root), /权重/);
+		assert.match(text(ui.root), /不等于旅游资源总分或生态总分/);
+		props.concise = false;
+		await flush();
+		assert.match(text(ui.root), /推荐总分/);
+		assert.ok(nodes(ui.root).some((n) => n.props.class === 'total'));
+	} finally {
+		ui.close();
+	}
+});
+
+test('11R-B乡村卡片：新版收藏、详情与评价入口复用旧逻辑，默认卡片保留费用和对比', async () => {
+	const village = DEMO_VILLAGES[0]!;
+	const session = reactive({
+		preferences: defaultPreferences(),
+		favoriteIds: [] as number[],
+		pendingFavorites: [] as number[],
+		toggleFavorite: async (id: number) => {
+			session.favoriteIds.push(id);
+			return true;
+		},
+	});
+	const visits: number[] = [];
+	const global = globalThis as unknown as { uni: typeof uni };
+	const before = global.uni;
+	global.uni = { showToast: () => {} } as unknown as typeof uni;
+	const view = component('../components/VillageCard.vue', {
+		'../stores/session': { useSessionStore: () => session },
+		'../stores/comparison': {
+			useComparisonStore: () => ({ entries: [], toggle: () => '已加入对比' }),
+		},
+		'../utils/navigation': { openVillage: (id: number) => visits.push(id) },
+	});
+	const ui = mount(view, { village, presentation: 'discover' });
+	const original = mount(view, { village });
+	try {
+		assert.match(text(original.root), /人均示例/);
+		assert.match(text(original.root), /加入对比/);
+		assert.doesNotMatch(text(ui.root), /人均示例/);
+		const favorite = nodes(ui.root).find((n) =>
+			String(n.props['aria-label']).startsWith('收藏'),
+		)!;
+		await (favorite.props.onClick as () => Promise<void>)();
+		await flush();
+		assert.deepEqual(session.favoriteIds, [village.id]);
+		assert.ok(nodes(ui.root).some((n) => String(n.props['aria-label']).startsWith('取消收藏')));
+		for (const label of ['查看详情', '生态评价']) {
+			const action = nodes(ui.root).find(
+				(n) => n.type === 'button' && text(n).includes(label),
+			)!;
+			(action.props.onClick as () => void)();
+		}
+		assert.deepEqual(visits, [village.id, village.id]);
+	} finally {
+		ui.close();
+		original.close();
+		global.uni = before;
+	}
+});
 
 test('实际图片组件：NULL/空地址不发图片请求；容器持续存在且默认懒加载', async () => {
 	const props = reactive({ src: null as string | null });
@@ -326,7 +633,7 @@ test('实际推荐页：只渲染首8条，展开保持后端顺序，返回保�
 	);
 	show();
 	await flush();
-	assert.match(text(ui.root), /让风景，刚好适合你/);
+	assert.match(text(ui.root), /为你推荐/);
 	assert.equal(nodes(ui.root).filter((n) => n.props.village).length, 8);
 	const more = nodes(ui.root).find((n) => typeof n.props.onMore === 'function')!;
 	(more.props.onMore as () => void)();
@@ -833,7 +1140,7 @@ test('回滚后首页生态友好列表：无有效评分时不生成高分卡�
 	);
 	hooks.fire('show');
 	await flush();
-	assert.match(text(ui.root), /当前精选中的生态友好乡村/);
+	assert.match(text(ui.root), /生态好去处/);
 	assert.equal(nodes(ui.root).filter((n) => n.props.village).length, 0);
 	assert.doesNotMatch(text(ui.root), /生态参考\s+\d/);
 	ui.close();
@@ -937,7 +1244,7 @@ test('9C推荐快照超期不静默当作最新，也不自动重放写历史请
 		assert.equal(calls, 1);
 		assert.ok(nodes(ui.root).some((n) => String(n.props.error).includes('过期')));
 		const button = nodes(ui.root).find(
-			(n) => n.type === 'button' && text(n).includes('重新生成推荐'),
+			(n) => n.type === 'button' && text(n).includes('重新生成'),
 		)!;
 		(button.props.onClick as () => void)();
 		await flush();
