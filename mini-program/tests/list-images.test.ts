@@ -11,7 +11,7 @@ import { ApiError } from '../utils/request';
 import { defaultPreferences } from '../config/tourism';
 import { PAGE_SNAPSHOT_TTL_MS } from '../utils/requestContext';
 import { recommendDemo } from '../mock/recommendation';
-import type { Preferences, SortMode } from '../types/tourism';
+import type { Preferences, SortMode, Village } from '../types/tourism';
 
 // 实际SFC的内存宿主；不请求网络，不模拟微信图片解码或原生滚动几何。
 function component(path: string, overrides: Record<string, unknown> = {}) {
@@ -364,18 +364,21 @@ test('11R-B推荐页：重复选中不请求，切换沿用返回顺序，搜索
 		assert.equal(button('生态最好').props['aria-pressed'], true);
 		assert.deepEqual(
 			nodes(ui.root)
-				.filter((n) => n.props.presentation === 'recommend')
+				.filter((n) => n.props.presentation === 'reference-recommend')
 				.map((n) => (n.props.village as { id: number }).id),
 			[3, 1, 2],
 		);
 		const input = nodes(ui.root).find((n) => n.type === 'input')!;
 		(input.props['onUpdate:modelValue'] as (value: string) => void)(villages[0]!.name);
 		await flush();
-		assert.equal(nodes(ui.root).filter((n) => n.props.presentation === 'recommend').length, 1);
+		assert.equal(
+			nodes(ui.root).filter((n) => n.props.presentation === 'reference-recommend').length,
+			1,
+		);
 		(input.props['onUpdate:modelValue'] as (value: string) => void)('');
 		await flush();
 		const notes = nodes(ui.root).find(
-			(n) => n.type === 'button' && text(n).includes('推荐范围与规则'),
+			(n) => n.type === 'button' && n.props['aria-label'] === '筛选与推荐范围规则',
 		)!;
 		(notes.props.onClick as () => void)();
 		await flush();
@@ -392,6 +395,209 @@ test('11R-B推荐页：重复选中不请求，切换沿用返回顺序，搜索
 		assert.equal(calls.at(-1), 'distance');
 		assert.equal(button('距离最近').props['aria-pressed'], true);
 		assert.equal(button('距离最近').props.disabled, true);
+	} finally {
+		ui.close();
+	}
+});
+
+test('指定推荐图：费用缺失和零值、生态来源隔离、双收藏和依据入口保持真实数据', async () => {
+	const village = structuredClone(DEMO_VILLAGES[0]!);
+	const preferences = defaultPreferences();
+	const recommendation = recommendDemo([village], preferences, 'recommended').items[0]!;
+	let favorites = 0;
+	const props = reactive({
+		village,
+		recommendation,
+		preferences,
+		saved: false,
+		busy: false,
+		compared: false,
+		onFavorite: () => {
+			favorites++;
+		},
+	});
+	const ui = mount(component('../components/RecommendVillageCard.vue'), props);
+	const badge = () => nodes(ui.root).find((n) => n.props.class === 'recommend-eco-pill')!;
+	try {
+		assert.equal(text(badge()), `演示生态评分 ${village.environment.totalScore!.toFixed(1)}`);
+		assert.ok(text(ui.root).includes(`¥${village.averageCost}`));
+		assert.match(text(ui.root), /人均示例/);
+		assert.ok(!nodes(ui.root).some((n) => n.props.class === 'recommend-explanation-mask'));
+		const buttons = nodes(ui.root).filter(
+			(n) => n.type === 'button' && String(n.props['aria-label']).startsWith('收藏'),
+		);
+		assert.equal(buttons.length, 2);
+		for (const button of buttons)
+			(button.props.onClick as (event: { stopPropagation: () => void }) => void)({
+				stopPropagation() {},
+			});
+		assert.equal(favorites, 2);
+		props.busy = true;
+		props.saved = true;
+		await flush();
+		assert.equal(
+			nodes(ui.root).filter(
+				(n) =>
+					n.type === 'button' &&
+					String(n.props['aria-label']).startsWith('取消收藏') &&
+					n.props.disabled,
+			).length,
+			2,
+		);
+		props.village.averageCost = null;
+		await flush();
+		assert.match(text(ui.root), /费用待核实/);
+		assert.doesNotMatch(text(ui.root), /¥0|人均示例/);
+		props.village.averageCost = 0;
+		props.village.environment.totalScore = 89.99985;
+		await flush();
+		assert.match(text(ui.root), /¥0/);
+		assert.match(text(badge()), /约90.0/);
+		props.village.environment.totalScore = null;
+		await flush();
+		assert.match(text(badge()), /演示生态 · 数据不足/);
+		assert.doesNotMatch(text(badge()), /0\.0/);
+		props.village.environment.totalScore = 90;
+		props.village.sourceType = 'manual';
+		await flush();
+		assert.match(text(badge()), /数据不足 · 演示已隔离/);
+		assert.doesNotMatch(text(badge()), /90\.0/);
+		props.village.environment.sourceType = 'manual';
+		await flush();
+		assert.match(text(badge()), /待核实/);
+		(badge().props.onClick as (event: { stopPropagation: () => void }) => void)({
+			stopPropagation() {},
+		});
+		await flush();
+		assert.ok(
+			nodes(ui.root).some(
+				(n) =>
+					n.props.recommendation === props.recommendation &&
+					n.props.preferences === props.preferences,
+			),
+		);
+		const cover = nodes(ui.root).find((n) => n.props.src === village.cover)!;
+		(cover.props.onError as () => void)();
+		await flush();
+		assert.doesNotMatch(text(ui.root), /AI 示意/);
+	} finally {
+		ui.close();
+	}
+});
+
+test('指定推荐图：局部卡片将收藏、详情和对比交回原父组件', async () => {
+	const village = DEMO_VILLAGES[0]!;
+	const session = reactive({
+		preferences: defaultPreferences(),
+		favoriteIds: [] as number[],
+		pendingFavorites: [] as number[],
+		toggleFavorite: async (id: number) => {
+			session.favoriteIds.push(id);
+			return true;
+		},
+	});
+	const opened: number[] = [],
+		compared: number[] = [];
+	const global = globalThis as unknown as { uni: typeof uni },
+		before = global.uni;
+	global.uni = { showToast: () => {} } as unknown as typeof uni;
+	const ui = mount(
+		component('../components/VillageCard.vue', {
+			'../stores/session': { useSessionStore: () => session },
+			'../stores/comparison': {
+				useComparisonStore: () => ({
+					entries: [],
+					toggle: (v: Village) => {
+						compared.push(v.id);
+						return '已加入对比';
+					},
+				}),
+			},
+			'../utils/navigation': { openVillage: (id: number) => opened.push(id) },
+		}),
+		{ village, presentation: 'reference-recommend' },
+	);
+	try {
+		const child = () => nodes(ui.root).find((n) => typeof n.props.onCompare === 'function')!;
+		await (child().props.onFavorite as () => Promise<void>)();
+		await flush();
+		assert.equal(child().props.saved, true);
+		(child().props.onOpen as () => void)();
+		(child().props.onCompare as () => void)();
+		assert.deepEqual(opened, [village.id]);
+		assert.deepEqual(compared, [village.id]);
+	} finally {
+		ui.close();
+		global.uni = before;
+	}
+});
+
+test('指定推荐图：偏好入口沿用原导航，菜单清除分类不改保存偏好且只请求一次', async () => {
+	const hooks = pageHooks(),
+		calls: Preferences[] = [];
+	let edits = 0;
+	const preferences = defaultPreferences();
+	preferences.tagIds = [3];
+	const saved = structuredClone(preferences);
+	const session = reactive({
+		authRevision: 0,
+		preferences,
+		ensureReady: async () => {},
+		discovery: { keyword: '', tagId: 5 } as { keyword: string; tagId: number } | null,
+	});
+	const ui = mount(
+		component('../pages/recommend/index.vue', {
+			'@dcloudio/uni-app': hooks.api,
+			'../../stores/session': { useSessionStore: () => session },
+			'../../utils/navigation': {
+				openPreferences: () => {
+					edits++;
+				},
+				openVillageList: () => {},
+			},
+			'../../api/tourism': {
+				DATA_SOURCE: 'mock',
+				tourismApi: {
+					recommend: async (p: Preferences) => {
+						calls.push(structuredClone(p));
+						return {
+							items: [],
+							villages: [],
+							meta: { excludedInsufficientData: 0, ruleVersion: 'test' },
+						};
+					},
+				},
+			},
+		}),
+	);
+	try {
+		hooks.fire('show');
+		await flush();
+		assert.deepEqual(
+			calls.map((p) => p.tagIds),
+			[[5]],
+		);
+		assert.equal(session.discovery, null);
+		assert.match(text(ui.root), /让风景，刚好适合你。/);
+		assert.match(text(ui.root), /每一次推荐，都有自己的理由。/);
+		assert.doesNotMatch(text(ui.root), /匹配乡村|本次推荐基于/);
+		const preference = nodes(ui.root).find((n) => n.props.class === 'preference-panel')!;
+		(preference.props.onClick as () => void)();
+		assert.equal(edits, 1);
+		const menu = nodes(ui.root).find((n) => n.props['aria-label'] === '筛选与推荐范围规则')!;
+		(menu.props.onClick as () => void)();
+		await flush();
+		assert.equal(calls.length, 1);
+		const clear = nodes(ui.root).find(
+			(n) => n.type === 'button' && text(n).trim() === '清除分类',
+		)!;
+		(clear.props.onClick as () => void)();
+		await flush();
+		assert.deepEqual(
+			calls.map((p) => p.tagIds),
+			[[5], [3]],
+		);
+		assert.deepEqual(session.preferences, saved);
 	} finally {
 		ui.close();
 	}
@@ -1354,6 +1560,9 @@ test('9C推荐快照超期不静默当作最新，也不自动重放写历史请
 		await flush();
 		assert.equal(calls, 1);
 		assert.ok(nodes(ui.root).some((n) => String(n.props.error).includes('过期')));
+		const options = nodes(ui.root).find((n) => n.props['aria-label'] === '筛选与推荐范围规则')!;
+		(options.props.onClick as () => void)();
+		await flush();
 		const button = nodes(ui.root).find(
 			(n) => n.type === 'button' && text(n).includes('重新生成'),
 		)!;

@@ -11,13 +11,14 @@ import { imageLabel } from '../utils/provenance';
 import { costText } from '../utils/villageData';
 import { useComparisonStore } from '../stores/comparison';
 import DiscoveryVillageCard from './DiscoveryVillageCard.vue';
+import RecommendVillageCard from './RecommendVillageCard.vue';
 const props = defineProps<{
 	village: Village;
 	recommendation?: Recommendation;
 	recommendationPreferences?: Preferences | null;
 	compact?: boolean;
 	// 仅发现/推荐页显式启用；其他页面维持原有结构。
-	presentation?: 'discover' | 'recommend' | 'reference-discover';
+	presentation?: 'discover' | 'recommend' | 'reference-discover' | 'reference-recommend';
 }>();
 const session = useSessionStore();
 const comparison = useComparisonStore();
@@ -65,6 +66,18 @@ async function favorite() {
 		:busy="session.pendingFavorites.includes(village.id)"
 		@favorite="favorite"
 		@open="openVillage(village.id)"
+	/>
+	<RecommendVillageCard
+		v-else-if="presentation === 'reference-recommend'"
+		:village="village"
+		:recommendation="recommendation"
+		:preferences="recommendationPreferences"
+		:saved="session.favoriteIds.includes(village.id)"
+		:busy="session.pendingFavorites.includes(village.id)"
+		:compared="comparison.entries.some((entry) => entry.id === village.id)"
+		@favorite="favorite"
+		@open="openVillage(village.id)"
+		@compare="toggleComparison"
 	/>
 	<view v-else class="village-card" :class="{ compact, 'travel-card': presentation }">
 		<view class="card-photo" @click="openVillage(village.id)">

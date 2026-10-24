@@ -10,6 +10,7 @@
 		{
 			"path": "pages/recommend/index",
 			"style": {
+				"navigationStyle": "custom",
 				"navigationBarTitleText": "为你推荐"
 			}
 		},
