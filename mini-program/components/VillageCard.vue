@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import { tagNames } from '../config/tourism';
 import { useSessionStore } from '../stores/session';
 import { openVillage } from '../utils/navigation';
 import type { Preferences, Recommendation, Village } from '../types/tourism';
 import RecommendationExplanation from './RecommendationExplanation.vue';
 import ContentImage from './ContentImage.vue';
-import { ecologyExplanation } from '../utils/recommendationExplanation';
+import EcoBadge from './EcoBadge.vue';
 import { imageLabel } from '../utils/provenance';
 import { costText } from '../utils/villageData';
 import { useComparisonStore } from '../stores/comparison';
@@ -27,7 +27,6 @@ function toggleComparison() {
 		icon: 'none',
 	});
 }
-const ecology = computed(() => ecologyExplanation(props.village, props.recommendation));
 const imageFailed = ref(false);
 watch(
 	() => props.village.cover,
@@ -58,23 +57,17 @@ async function favorite() {
 	<view class="village-card" :class="{ compact }">
 		<view class="card-photo" @click="openVillage(village.id)">
 			<ContentImage
-				v-if="village.cover && !imageFailed"
 				:src="village.cover"
 				:label="`${village.name}封面`"
 				class="cover-image"
 				@error="imageFailed = true"
 			/>
-			<view
-				v-else
-				class="image-fallback"
-				role="img"
-				:aria-label="`${village.name}暂无可用封面`"
-				>{{ imageFailed ? '图片加载失败' : '暂无乡村图片' }}</view
-			>
 			<view v-if="village.cover && !imageFailed" class="photo-label">{{
 				imageLabel(village.provenance, village.sourceType)
 			}}</view>
-			<view class="eco-pill">{{ ecology.label }}</view>
+			<view class="eco-pill"
+				><EcoBadge :village="village" :recommendation="recommendation"
+			/></view>
 		</view>
 		<view class="card-body">
 			<view class="row-between"
@@ -130,114 +123,115 @@ async function favorite() {
 	</view>
 </template>
 <style scoped lang="scss">
+@use '../styles/tokens' as t;
 .compare-choice {
-	margin: 18rpx 0 0;
-	padding: 12rpx;
-	background: #eef2e6;
-	color: #3f6746;
-	font-size: 24rpx;
-	line-height: 1.8;
-}
-.village-card {
-	background: #fffefa;
-	border: 1rpx solid #e8eadd;
-	border-radius: 22rpx;
-	overflow: hidden;
-	margin-bottom: 28rpx;
-}
-.card-photo {
-	position: relative;
-	height: 330rpx;
-	background: #dce7d7;
-}
-.cover-image,
-.image-fallback {
-	width: 100%;
-	height: 100%;
-}
-.image-fallback {
+	margin: t.$space-1 0 0;
+	padding: t.$space-half t.$space-1;
+	min-height: t.$control-height;
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	font-size: 24rpx;
-	color: #607958;
+	border: t.$border;
+	border-radius: t.$radius-control;
+	background: t.$color-surface;
+	color: t.$color-primary;
+	font-size: t.$font-caption;
+	line-height: t.$line-body;
+	white-space: normal;
+}
+.compare-choice[aria-pressed='true'] {
+	background: t.$color-surface-soft;
+	border-color: t.$color-sage;
+}
+.village-card {
+	background: t.$color-surface-white;
+	border: t.$border;
+	border-radius: t.$radius-card;
+	overflow: hidden;
+	margin-bottom: t.$space-2;
+}
+.card-photo {
+	position: relative;
+	height: 330rpx; // 11R-A 保留已有比例，后续阶段逐页确认。
+	background: t.$color-placeholder;
+}
+.cover-image {
+	width: 100%;
+	height: 100%;
 }
 .photo-label {
 	position: absolute;
-	left: 20rpx;
-	bottom: 18rpx;
-	font-size: 18rpx;
-	color: white;
-	opacity: 0.9;
+	left: t.$space-1;
+	bottom: t.$space-1;
+	max-width: calc(100% - 32rpx);
+	font-size: t.$font-micro;
+	line-height: 1.5;
+	color: t.$color-surface-white;
+	background: rgba(38, 59, 48, 0.72);
+	padding: 4rpx t.$space-half;
+	border-radius: t.$radius-tag;
 }
 .eco-pill {
 	position: absolute;
-	top: 20rpx;
-	left: 20rpx;
-	background: rgba(255, 254, 247, 0.93);
-	padding: 9rpx 17rpx;
-	border-radius: 24rpx;
-	color: #3d664b;
-	font-size: 22rpx;
-	font-weight: 600;
+	top: t.$space-1;
+	left: t.$space-1;
+	max-width: calc(100% - 32rpx);
 }
 .card-body {
-	padding: 24rpx 28rpx;
+	padding: 24rpx;
 }
 .card-title {
-	font-size: 36rpx;
-	font-weight: 650;
+	min-width: 0;
+	flex: 1;
+	font-size: t.$font-card;
+	line-height: t.$line-heading;
+	font-weight: t.$weight-semibold;
+	overflow-wrap: anywhere;
 }
 .favorite-button {
-	font-size: 46rpx;
-	color: #63825f;
+	flex-shrink: 0;
+	width: t.$control-height;
+	height: t.$control-height;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 44rpx;
+	color: t.$color-primary;
 	background: none;
-	line-height: 52rpx;
-	padding: 0 8rpx;
+	line-height: 1;
+	padding: 0;
 	margin: 0;
 }
 .card-subtitle {
-	color: #818775;
-	font-size: 24rpx;
+	color: t.$color-text-secondary;
+	font-size: t.$font-caption;
+	line-height: t.$line-body;
 	display: block;
-	margin: 5rpx 0 18rpx;
+	margin: t.$space-half 0 t.$space-1;
+	overflow-wrap: anywhere;
 }
 .card-footer {
 	display: flex;
+	flex-wrap: wrap;
+	gap: t.$space-half;
 	justify-content: space-between;
 	align-items: center;
-	padding-top: 22rpx;
+	padding-top: t.$space-1;
 }
 .cost {
-	font-size: 30rpx;
-	color: #43583b;
-	font-weight: 650;
+	font-size: t.$font-card;
+	color: t.$color-primary;
+	font-weight: t.$weight-semibold;
+	font-variant-numeric: tabular-nums;
 }
 .cost-label {
-	font-size: 20rpx;
+	font-size: t.$font-micro;
 	font-weight: 400;
-	color: #969a88;
+	color: t.$color-text-muted;
 }
 .card-link {
-	font-size: 22rpx;
-	color: #6e7c62;
-}
-.recommendation-info {
-	margin-top: 22rpx;
-	padding-top: 18rpx;
-	border-top: 1rpx solid #e9eddf;
-	font-size: 22rpx;
-	color: #6b7a60;
-}
-.recommendation-score {
-	font-size: 34rpx;
-	font-weight: 600;
-	color: #365f43;
-}
-.recommendation-reason {
-	display: block;
-	line-height: 1.7;
-	padding-top: 8rpx;
+	font-size: t.$font-caption;
+	color: t.$color-primary;
 }
 .compact .card-photo {
 	height: 270rpx;

@@ -1,0 +1,57 @@
+// 11R：375px 设计宽度下 2rpx = 1px；主网格 8px，半步 4px。
+// 只定义变量，不输出 CSS，可在 scoped SCSS 与 uni.scss 中安全复用。
+$color-primary: #24563e;
+$color-primary-pressed: #1c4431;
+$color-sage: #78916f;
+$color-page: #f7f7ef;
+$color-surface: #fffef9;
+$color-surface-white: #ffffff;
+$color-surface-soft: #eef2e5;
+$color-text: #263b30;
+$color-text-secondary: #626e63;
+$color-text-muted: #737c70;
+$color-border: #e3e7dc;
+$color-gold: #a48038;
+$color-warning: #805b26;
+$color-warning-bg: #f7efdd;
+$color-error: #a24b4b;
+$color-error-bg: #faefeb;
+$color-disabled: #e4e8de;
+$color-placeholder: #e9eee2;
+// 与现有 location.ts / 地图图例保持一致。仅映射返回等级，不参与判级。
+$eco-excellent: #315d44;
+$eco-good: #71914e;
+$eco-fair: #b29245;
+$eco-poor: #ac6951;
+$eco-bad: #a24b4b;
+$eco-missing: #8c9488;
+
+$font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+$font-title: 48rpx;
+$font-section: 36rpx;
+$font-card: 32rpx;
+$font-body: 28rpx;
+$font-small: 26rpx;
+$font-caption: 24rpx;
+$font-micro: 22rpx; // 只用于图片来源和 TabBar 等短辅助信息。
+$line-heading: 1.4;
+$line-body: 1.65;
+$weight-medium: 500;
+$weight-semibold: 600;
+
+$space-half: 8rpx;
+$space-1: 16rpx;
+$space-2: 32rpx;
+$space-3: 48rpx;
+$space-4: 64rpx;
+$space-5: 80rpx;
+$space-6: 96rpx;
+$radius-tag: 8rpx;
+$radius-control: 16rpx;
+$radius-card: 24rpx;
+$radius-hero: 32rpx;
+$radius-round: 50%;
+$border: 1rpx solid $color-border;
+$shadow-floating: 0 4rpx 16rpx rgba(38, 59, 48, 0.06);
+$control-height: 88rpx;
+$page-gutter: $space-2;

@@ -19,22 +19,29 @@ defineEmits<{ more: []; retry: [] }>();
 		<text class="list-note">列表更新可能改变分页位置；发现资料变化可刷新重新获取。</text>
 	</view>
 </template>
-<style scoped>
+<style scoped lang="scss">
+@use '../styles/tokens' as t;
 .list-more {
-	padding: 28rpx 0;
+	padding: t.$space-2 0;
 	text-align: center;
-	color: #78876d;
-	font-size: 24rpx;
+	color: t.$color-text-secondary;
+	font-size: t.$font-caption;
+	line-height: t.$line-body;
 }
 .list-more text {
 	display: block;
-	margin: 12rpx 0;
+	margin: t.$space-half 0;
 	overflow-wrap: anywhere;
 }
+.list-more .chip {
+	width: 100%;
+	margin: t.$space-1 0;
+}
 .list-error {
-	color: #995d43;
+	color: t.$color-error;
 }
 .list-note {
-	font-size: 21rpx;
+	font-size: t.$font-micro;
+	color: t.$color-text-muted;
 }
 </style>

@@ -15,27 +15,32 @@ const session = useSessionStore();
 	<view v-if="session.remoteError" class="storage-warning">{{ session.remoteError }}</view>
 </template>
 <style scoped lang="scss">
+@use '../styles/tokens' as t;
 .demo-notice {
 	display: flex;
-	align-items: center;
-	gap: 12rpx;
-	font-size: 21rpx;
-	color: #798274;
-	padding: 8rpx 0 24rpx;
+	align-items: baseline;
+	gap: t.$space-half;
+	font-size: t.$font-micro;
+	line-height: t.$line-body;
+	color: t.$color-text-secondary;
+	padding: t.$space-half 0 t.$space-1;
+	overflow-wrap: anywhere;
 }
 .demo-dot {
-	width: 8rpx;
-	height: 8rpx;
-	border-radius: 50%;
-	background: #96a783;
+	width: t.$space-half;
+	height: t.$space-half;
+	border-radius: t.$radius-round;
+	background: t.$color-gold;
 	flex-shrink: 0;
 }
 .storage-warning {
-	background: #fff1da;
-	color: #865921;
-	font-size: 24rpx;
-	padding: 20rpx;
-	border-radius: 12rpx;
-	margin-bottom: 24rpx;
+	background: t.$color-warning-bg;
+	color: t.$color-warning;
+	font-size: t.$font-caption;
+	line-height: t.$line-body;
+	padding: t.$space-1;
+	border-radius: t.$radius-control;
+	margin-bottom: t.$space-1;
+	overflow-wrap: anywhere;
 }
 </style>

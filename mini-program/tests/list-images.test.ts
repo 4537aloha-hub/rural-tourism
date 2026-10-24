@@ -186,6 +186,61 @@ test('实际图片失败降级，不自动循环重试；切换图片地址后�
 	ui.close();
 });
 
+test('11R-A生态标识：演示醒目标注，舍入显示不重新判级，合法0仍展示', async () => {
+	const village = structuredClone(DEMO_VILLAGES[0]!);
+	village.environment.totalScore = 89.99985;
+	village.environment.level = '良好';
+	const props = reactive({ village });
+	const ui = mount(component('../components/EcoBadge.vue'), props);
+	assert.match(text(ui.root), /演示生态 约90.00/);
+	const dot = () => nodes(ui.root).find((n) => n.props.class === 'eco-dot')!;
+	assert.deepEqual(dot().props.style, { backgroundColor: '#71914e' });
+	props.village.environment.totalScore = 0;
+	props.village.environment.level = '差';
+	await flush();
+	assert.match(text(ui.root), /演示生态 0.00/);
+	assert.deepEqual(dot().props.style, { backgroundColor: '#a24b4b' });
+	ui.close();
+});
+
+test('11R-A生态标识：不完整演示、真实乡村混入演示和非法分值均不展示假分数', async () => {
+	const props = reactive({ village: structuredClone(DEMO_VILLAGES[0]!) });
+	props.village.environment.status = 'insufficient-data';
+	const ui = mount(component('../components/EcoBadge.vue'), props);
+	assert.match(text(ui.root), /演示生态数据不足/);
+	assert.ok(!/\d/.test(text(ui.root)));
+	props.village.environment.status = 'complete';
+	props.village.sourceType = 'manual';
+	await flush();
+	assert.match(text(ui.root), /生态数据不足/);
+	assert.ok(!/\d/.test(text(ui.root)));
+	assert.match(
+		String(nodes(ui.root).find((n) => n.props['aria-label'])!.props['aria-label']),
+		/不能作为真实乡村/,
+	);
+	props.village.environment.sourceType = 'manual';
+	for (const value of [null, NaN, Infinity, -1, 101]) {
+		props.village.environment.totalScore = value;
+		await flush();
+		assert.match(text(ui.root), /生态数据不足/);
+		assert.ok(!/\d/.test(text(ui.root)));
+	}
+	ui.close();
+});
+
+test('11R-A生态标识：来源未核实始终带说明，返回等级缺失时保持中性色', () => {
+	const village = structuredClone(DEMO_VILLAGES[0]!);
+	village.sourceType = 'manual';
+	village.environment.sourceType = 'manual';
+	village.environment.level = null;
+	const ui = mount(component('../components/EcoBadge.vue'), { village });
+	assert.match(text(ui.root), /生态参考（来源待核实）/);
+	assert.deepEqual(nodes(ui.root).find((n) => n.props.class === 'eco-dot')!.props.style, {
+		backgroundColor: '#8c9488',
+	});
+	ui.close();
+});
+
 test('实际全部乡村页：仅首分页、连续触底只追加一次，返回不注册自动刷新', async () => {
 	let onLoad!: (query: Record<string, string>) => void;
 	let bottom!: () => void;

@@ -11,6 +11,8 @@ export default tseslint.config(
       '**/dist/**',
       '**/unpackage/**',
       '**/coverage/**',
+      // 备份含历史源码及恢复脚本，不参与当前工作区检查。
+      'backups/**',
       // 保留 HBuilderX 的 Vue 2 兼容模板文件，Vue 3 入口不引用它。
       'mini-program/uni.promisify.adaptor.js',
     ],

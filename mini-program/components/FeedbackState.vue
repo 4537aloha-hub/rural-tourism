@@ -42,7 +42,7 @@ function action() {
 	<view
 		v-if="state !== 'hidden'"
 		class="feedback-state"
-		:class="{ compact }"
+		:class="[{ compact }, `state-${state}`]"
 		:aria-busy="state === 'loading'"
 		role="status"
 	>
@@ -56,9 +56,10 @@ function action() {
 				class="skeleton-line"
 			/><view class="skeleton-line short" />
 		</view>
-		<view class="state-symbol">{{
-			state === 'loading' ? '…' : state === 'error' ? '!' : '叶'
-		}}</view>
+		<view class="state-symbol" aria-hidden="true">
+			<view v-if="state === 'empty'" class="state-leaf" />
+			<text v-else>{{ state === 'loading' ? '…' : '!' }}</text>
+		</view>
 		<text class="state-title">{{
 			state === 'loading' ? loadingTitle : state === 'error' ? '暂时无法加载' : emptyTitle
 		}}</text>
@@ -77,77 +78,92 @@ function action() {
 	</view>
 </template>
 <style scoped lang="scss">
+@use '../styles/tokens' as t;
 .feedback-state {
-	padding: 44rpx 24rpx;
+	padding: t.$space-3 24rpx;
 	text-align: center;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
 }
 .state-symbol {
-	color: #76906a;
-	background: #e9efdf;
-	width: 80rpx;
-	height: 80rpx;
-	line-height: 80rpx;
-	border-radius: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: t.$color-primary;
+	background: t.$color-surface-soft;
+	width: t.$space-5;
+	height: t.$space-5;
+	border-radius: t.$radius-round;
 	font-size: 40rpx;
 }
+.state-leaf {
+	width: 28rpx;
+	height: 40rpx;
+	background: t.$color-sage;
+	border-radius: 28rpx 0 28rpx 0;
+	transform: rotate(-20deg);
+}
+.state-error .state-symbol {
+	color: t.$color-error;
+	background: t.$color-error-bg;
+}
 .state-title {
-	font-size: 32rpx;
-	margin-top: 26rpx;
-	font-weight: 600;
+	font-size: t.$font-card;
+	margin-top: 24rpx;
+	font-weight: t.$weight-semibold;
+	line-height: t.$line-heading;
 }
 .state-copy {
-	font-size: 25rpx;
-	line-height: 1.8;
-	margin-top: 14rpx;
-	color: #607055;
+	font-size: t.$font-small;
+	line-height: t.$line-body;
+	margin-top: t.$space-half;
+	color: t.$color-text-secondary;
+	max-width: 100%;
 	overflow-wrap: anywhere;
 }
 .state-action {
-	margin-top: 30rpx;
+	margin-top: 24rpx;
 	width: auto;
-	padding: 0 40rpx;
+	max-width: 100%;
+	padding: t.$space-1 t.$space-2;
 	height: auto;
-	min-height: 80rpx;
-	line-height: 1.7;
-	padding-top: 16rpx;
-	padding-bottom: 16rpx;
+	min-height: t.$control-height;
+	line-height: t.$line-body;
 	white-space: normal;
 }
 .compact {
-	padding: 22rpx 12rpx;
+	padding: t.$space-1 t.$space-half;
 }
 .compact .state-symbol {
 	display: none;
 }
 .compact .state-title {
-	font-size: 27rpx;
-	margin-top: 12rpx;
+	font-size: t.$font-body;
+	margin-top: t.$space-half;
 }
 .compact .state-copy {
-	font-size: 23rpx;
+	font-size: t.$font-caption;
 }
 .skeleton {
 	width: 100%;
 	max-width: 700rpx;
-	margin-bottom: 18rpx;
+	margin-bottom: t.$space-1;
 	text-align: left;
 }
 .skeleton-picture,
 .skeleton-line {
-	background: #e5ebdd;
-	border-radius: 10rpx;
+	background: t.$color-placeholder;
+	border-radius: t.$radius-tag;
 }
 .skeleton-picture {
 	height: 200rpx;
-	margin-bottom: 20rpx;
+	margin-bottom: t.$space-1;
 }
 .skeleton-line {
-	height: 22rpx;
+	height: 24rpx;
 	width: 75%;
-	margin: 14rpx 0;
+	margin: t.$space-1 0;
 }
 .skeleton-line.wide {
 	width: 95%;
@@ -163,7 +179,6 @@ function action() {
 }
 .skeleton-comparison .skeleton-picture {
 	height: 240rpx;
-	background: linear-gradient(90deg, #e5ebdd 48%, transparent 48%, transparent 52%, #e5ebdd 52%);
 }
 .skeleton-lines .skeleton-picture {
 	display: none;

@@ -50,11 +50,12 @@ defineProps<{ value?: Provenance | null; sourceType?: string }>();
 	</view>
 </template>
 <style scoped lang="scss">
+@use '../styles/tokens' as t;
 .source-note {
-	padding: 18rpx 0;
-	color: #68725e;
-	font-size: 22rpx;
-	line-height: 1.8;
+	padding: t.$space-1 0;
+	color: t.$color-text-secondary;
+	font-size: t.$font-caption;
+	line-height: t.$line-body;
 }
 .source-note text {
 	display: block;

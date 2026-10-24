@@ -28,6 +28,7 @@ const safeRows = computed(() => scoreBarRows(props.rows));
 	</view>
 </template>
 <style scoped lang="scss">
+@use '../styles/tokens' as t;
 .score-row {
 	margin: 24rpx 0;
 }
@@ -35,31 +36,33 @@ const safeRows = computed(() => scoreBarRows(props.rows));
 	display: flex;
 	flex-wrap: wrap;
 	justify-content: space-between;
-	gap: 16rpx;
-	font-size: 24rpx;
-	color: #6d815d;
+	gap: t.$space-1;
+	font-size: t.$font-caption;
+	color: t.$color-text-secondary;
 	overflow-wrap: anywhere;
 }
 .value {
 	white-space: nowrap;
+	color: t.$color-text;
+	font-variant-numeric: tabular-nums;
 }
 .weight {
-	color: #98a38a;
-	font-size: 20rpx;
+	color: t.$color-text-muted;
+	font-size: t.$font-micro;
 }
 .track {
 	height: 12rpx;
-	border-radius: 8rpx;
-	background: #ecf0e2;
+	border-radius: t.$radius-tag;
+	background: t.$color-surface-soft;
 	overflow: hidden;
-	margin-top: 12rpx;
+	margin-top: t.$space-half;
 }
 .track.missing {
-	background: #eee6d7;
+	background: t.$color-disabled;
 }
 .fill {
 	height: 100%;
-	border-radius: 8rpx;
-	background: #91a47b;
+	border-radius: t.$radius-tag;
+	background: t.$color-sage;
 }
 </style>

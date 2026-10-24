@@ -33,32 +33,36 @@ const comparison = useComparisonStore();
 	</view>
 </template>
 <style scoped lang="scss">
+@use '../styles/tokens' as t;
 .comparison-tray {
 	margin: 24rpx 0;
-	padding: 22rpx;
-	background: #edf1e1;
-	border-radius: 16rpx;
+	padding: 24rpx;
+	background: t.$color-surface-soft;
+	border: t.$border;
+	border-radius: t.$radius-card;
 }
 .tray-title {
-	font-size: 26rpx;
-	font-weight: 600;
+	font-size: t.$font-small;
+	font-weight: t.$weight-semibold;
 }
 .tray-items,
 .tray-actions {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 12rpx;
-	margin-top: 16rpx;
+	gap: t.$space-half;
+	margin-top: t.$space-1;
 }
 .tray-items .chip,
 .tray-actions .chip {
 	margin: 0;
+	max-width: 100%;
+	overflow-wrap: anywhere;
 }
 .tray-note {
 	display: block;
-	font-size: 21rpx;
-	line-height: 1.7;
-	color: #65765e;
-	margin-top: 12rpx;
+	font-size: t.$font-caption;
+	line-height: t.$line-body;
+	color: t.$color-text-secondary;
+	margin-top: t.$space-half;
 }
 </style>

@@ -16,9 +16,12 @@ watch(
 </script>
 <template>
 	<view class="content-image" role="img" :aria-label="label">
-		<view v-if="!src || state !== 'loaded'" class="image-placeholder" role="status">{{
-			!src ? '暂无图片' : state === 'failed' ? '图片加载失败' : '图片加载中'
-		}}</view>
+		<view v-if="!src || state !== 'loaded'" class="image-placeholder" role="status">
+			<view class="placeholder-symbol" aria-hidden="true" />
+			<text>{{
+				!src ? '暂无图片' : state === 'failed' ? '图片加载失败' : '图片加载中'
+			}}</text>
+		</view>
 		<image
 			v-if="src && state !== 'failed'"
 			:key="src"
@@ -37,14 +40,15 @@ watch(
 		/>
 	</view>
 </template>
-<style scoped>
+<style scoped lang="scss">
+@use '../styles/tokens' as t;
 .content-image {
 	position: relative;
 	display: block;
 	width: 100%;
 	height: 100%;
 	overflow: hidden;
-	background: #e5ebdc;
+	background: t.$color-placeholder;
 }
 .image-content,
 .image-placeholder {
@@ -57,10 +61,19 @@ watch(
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	color: #607958;
-	font-size: 24rpx;
-	padding: 12rpx;
+	flex-direction: column;
+	gap: t.$space-half;
+	color: t.$color-text-secondary;
+	font-size: t.$font-caption;
+	padding: t.$space-half;
 	box-sizing: border-box;
 	text-align: center;
+}
+.placeholder-symbol {
+	width: 80rpx;
+	height: 64rpx;
+	flex-shrink: 1;
+	min-height: 0;
+	background: url('/static/images/village-placeholder.png') center / contain no-repeat;
 }
 </style>
