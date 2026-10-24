@@ -12,7 +12,7 @@
 
 - `mini-program/styles/tokens.scss`：颜色、字体、间距、圆角、触控尺寸与阴影变量；仅声明变量，不生成重复 CSS。
 - `mini-program/styles/theme.scss`：App.vue 已有全局入口，统一文字、按钮、标签、搜索、分隔线和面板外观。
-- `mini-program/uni.scss`：保留 uni-app 官方变量名，映射同一套 token。uni-app 自动注入该文件，命名空间专用 `uniTheme`，避免与组件 `t` 冲突。
+- `mini-program/uni.scss`：保留 uni-app 官方变量名，映射同一套 token。uni-app 自动注入该文件，命名空间专用 `uniTheme`，避免与组件 `t` 冲突。注入内容必须通过 `@/styles/tokens.scss` 项目根别名引用，不能使用相对于 uni.scss 的路径，否则 HBuilderX 编译嵌套页面时可能找不到文件。
 - `mini-program/pages.json`：原生导航与 TabBar 的 JSON 色值，与 token 同步维护。路由、顺序和页面标题保留。
 
 组件 SCSS 示例：
