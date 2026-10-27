@@ -141,6 +141,7 @@ const text = (root: Node): string =>
 	`${root.type === '#comment' ? '' : root.text}${root.children.map(text).join('')}`;
 const find = (root: Node, predicate: (value: Node) => boolean): Node | undefined =>
 	predicate(root) ? root : root.children.map((child) => find(child, predicate)).find(Boolean);
+const nodes = (root: Node): Node[] => [root, ...root.children.flatMap(nodes)];
 const click = (target: Node) => (target.props.onClick as () => unknown)();
 async function flush() {
 	for (let index = 0; index < 8; index++) await Promise.resolve();
@@ -288,6 +289,12 @@ test('实际详情页先显示村情，补充推荐失败可重试且不重复�
 		favoriteIds: [] as number[],
 		pendingFavorites: [] as number[],
 		ensureReady: async () => {},
+		toggleFavorite: async (id: number) => {
+			if (session.favoriteIds.includes(id))
+				session.favoriteIds = session.favoriteIds.filter((value) => value !== id);
+			else session.favoriteIds.push(id);
+			return true;
+		},
 		recordVisit: async () => {
 			visits++;
 			await new Promise<void>((resolve) => {
@@ -297,7 +304,7 @@ test('实际详情页先显示村情，补充推荐失败可重试且不重复�
 	});
 	const host = globalThis as unknown as { uni?: unknown },
 		previous = host.uni;
-	host.uni = { setNavigationBarTitle: () => {} };
+	host.uni = { setNavigationBarTitle: () => {}, showToast: () => {}, navigateBack: () => {} };
 	const page = component('../pages-sub/village/detail.vue', {
 		'@dcloudio/uni-app': {
 			onLoad: (callback: typeof onLoad) => {
@@ -339,6 +346,8 @@ test('实际详情页先显示村情，补充推荐失败可重试且不重复�
 		finishVisit();
 		await flush();
 		assert.equal(recommendations, 1);
+		const more = find(ui.root, (n) => n.type === 'button' && text(n).includes('更多乡村信息'))!;
+		click(more);
 		rejectRecommendation(new Error('连接服务超时，请重试'));
 		await flush();
 		assert.match(text(ui.root), /连接服务超时/);
@@ -353,6 +362,24 @@ test('实际详情页先显示村情，补充推荐失败可重试且不重复�
 		assert.equal(recommendations, 2);
 		assert.equal(visits, 1);
 		assert.doesNotMatch(text(ui.root), /连接服务超时/);
+		const heartImages = () =>
+			nodes(ui.root).filter((n) =>
+				String(n.props.src ?? '').includes('/static/recommend/heart'),
+			);
+		assert.equal(heartImages().length, 2);
+		const topHeart = find(ui.root, (n) => n.props['aria-label'] === '收藏乡村')!;
+		click(topHeart);
+		await flush();
+		assert.deepEqual(session.favoriteIds, [village.id]);
+		assert.ok(heartImages().every((n) => String(n.props.src).includes('heart-active')));
+		const bottomHeart = find(
+			ui.root,
+			(n) => n.type === 'button' && text(n).includes('已收藏 · 点击取消'),
+		)!;
+		click(bottomHeart);
+		await flush();
+		assert.deepEqual(session.favoriteIds, []);
+		assert.ok(heartImages().every((n) => String(n.props.src).endsWith('/heart.png')));
 	} finally {
 		ui.close();
 		host.uni = previous;
