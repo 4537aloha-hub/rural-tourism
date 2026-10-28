@@ -1,40 +1,121 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { DATA_SOURCE } from '../../api/runtime';
-import DemoNotice from '../../components/DemoNotice.vue';
-import {
-	BUDGET_OPTIONS,
-	DEMO_ORIGINS,
-	FOCUS_ITEMS,
-	TAGS,
-	defaultPreferences,
-} from '../../config/tourism';
+import PreferenceGlyph from '../../components/PreferenceGlyph.vue';
+import { BUDGET_OPTIONS, DEMO_ORIGINS, FOCUS_ITEMS, TAGS } from '../../config/tourism';
 import { validatePreferences } from '../../mock/recommendation';
 import { useSessionStore } from '../../stores/session';
 import type { FocusKey, Preferences } from '../../types/tourism';
+import {
+	demoOriginLabel,
+	restoreFocusWeights,
+	resetPreferences,
+	setBudgetRange,
+	setDemoOrigin,
+	setDistanceLimit,
+	togglePreferenceTag,
+	updateFocusWeight,
+} from '../../utils/preferenceEditor';
+
+type PreferenceGlyphName =
+	| 'leaf'
+	| 'camera'
+	| 'home'
+	| 'food'
+	| 'family'
+	| 'tent'
+	| 'fruit'
+	| 'fish'
+	| 'flower'
+	| 'walk'
+	| 'culture'
+	| 'farm'
+	| 'currency'
+	| 'location'
+	| 'car'
+	| 'tag'
+	| 'eye'
+	| 'mountain'
+	| 'info';
 const session = useSessionStore();
-const form = reactive<Preferences>(JSON.parse(JSON.stringify(session.preferences)) as Preferences);
-const error = ref(''),
-	saving = ref(false);
-const distances = [null, 20, 50, 100, 200];
+const copyPreferences = (value: Preferences) => JSON.parse(JSON.stringify(value)) as Preferences;
+const form = reactive<Preferences>(copyPreferences(session.preferences));
+const error = ref('');
+const saving = ref(false);
+const originExpanded = ref(false);
+const distances: (number | null)[] = [null, 20, 50, 100, 200];
+
+const selectedOrigin = computed(() => demoOriginLabel(form.origin));
+const selectedTagNames = computed(() =>
+	TAGS.filter((tag) => form.tagIds.includes(tag.id)).map((tag) => tag.name),
+);
+
+const tagGlyphs: Record<string, PreferenceGlyphName> = {
+	生态: 'leaf',
+	摄影: 'camera',
+	民宿: 'home',
+	美食: 'food',
+	亲子: 'family',
+	露营: 'tent',
+	采摘: 'fruit',
+	垂钓: 'fish',
+	赏花: 'flower',
+	徒步: 'walk',
+	文化: 'culture',
+	农家乐: 'farm',
+};
+const focusGlyphs: Record<FocusKey, PreferenceGlyphName> = {
+	environment: 'leaf',
+	tourism: 'mountain',
+	accommodation: 'home',
+	transport: 'car',
+	price: 'currency',
+};
+
 function toggleTag(id: number) {
-	form.tagIds = form.tagIds.includes(id)
-		? form.tagIds.filter((tag) => tag !== id)
-		: [...form.tagIds, id];
+	togglePreferenceTag(form, id);
 }
-function setFocus(key: FocusKey, event: { detail: { value: number } }) {
-	form.focusWeights[key] = event.detail.value;
-}
-function reset() {
-	Object.assign(form, defaultPreferences());
+function chooseBudget(min: number | null, max: number | null) {
+	setBudgetRange(form, min, max);
 	error.value = '';
 }
+function chooseDistance(distance: number | null) {
+	setDistanceLimit(form, distance);
+	error.value = '';
+	if (distance !== null && !form.origin) originExpanded.value = true;
+}
+function chooseOrigin(origin: (typeof DEMO_ORIGINS)[number] | null) {
+	setDemoOrigin(form, origin);
+	originExpanded.value = false;
+	error.value = '';
+}
+function setFocus(key: FocusKey, event: { detail: { value: number } }) {
+	updateFocusWeight(form, key, event.detail.value);
+}
+function resetWeights() {
+	restoreFocusWeights(form);
+}
+function resetPage() {
+	resetPreferences(form);
+	error.value = '';
+	originExpanded.value = false;
+}
+
+watch(
+	() => session.authRevision,
+	() => {
+		Object.assign(form, copyPreferences(session.preferences));
+		error.value = '';
+		originExpanded.value = false;
+	},
+);
+
 async function save() {
 	if (saving.value) return;
 	error.value = '';
 	saving.value = true;
 	try {
-		const saved = await session.savePreferences(validatePreferences(form));
+		const saved = await session.savePreferences(validatePreferences(copyPreferences(form)));
 		uni.showToast({
 			title: saved
 				? DATA_SOURCE === 'api'
@@ -57,184 +138,704 @@ async function save() {
 	}
 }
 </script>
+
 <template>
-	<view class="page preferences-page"
-		><DemoNotice /><text class="eyebrow">YOUR WAY TO TRAVEL</text
-		><text class="page-title">这次，想怎样出发？</text
-		><text class="page-subtitle">选你喜欢的，其他交给乡野。</text>
-		<text class="form-heading">01 · 你喜欢的乡村体验</text
-		><view class="chips"
-			><button
-				v-for="tag in TAGS"
-				:key="tag.id"
-				class="chip"
-				:class="{ selected: form.tagIds.includes(tag.id) }"
-				@click="toggleTag(tag.id)"
-			>
-				{{ tag.name }}<text v-if="form.tagIds.includes(tag.id)"> ✓</text>
-			</button></view
-		><text class="field-hint">可多选；不选时按综合条件推荐。</text>
-		<text class="form-heading">02 · 人均预算</text
-		><view class="chips"
-			><button
-				v-for="option in BUDGET_OPTIONS"
-				:key="option.label"
-				class="chip"
-				:class="{
-					selected: form.budgetMin === option.min && form.budgetMax === option.max,
-				}"
-				@click="
-					form.budgetMin = option.min;
-					form.budgetMax = option.max;
-				"
-			>
-				{{ option.label }}
-			</button></view
-		>
-		<view class="budget-modes"
-			><button
-				class="chip"
-				:class="{ selected: form.budgetMode === 'strict' }"
-				@click="form.budgetMode = 'strict'"
-			>
-				只看预算内</button
-			><button
-				class="chip"
-				:class="{ selected: form.budgetMode === 'soft' }"
-				@click="form.budgetMode = 'soft'"
-			>
-				也看看其他价位
-			</button></view
-		><text class="field-hint">其他价位会降低价格匹配分，不会默默突破预算筛选。</text>
-		<text class="form-heading">03 · 愿意走多远</text
-		><view class="chips"
-			><button
-				v-for="distance in distances"
-				:key="String(distance)"
-				class="chip"
-				:class="{ selected: form.distanceLimitKm === distance }"
-				@click="form.distanceLimitKm = distance"
-			>
-				{{ distance === null ? '不限距离' : `${distance} km 内` }}
-			</button></view
-		>
-		<view class="panel origin-panel"
-			><text class="origin-title">示例出发地</text
-			><text class="field-hint">不获取你的真实定位；距离按示例坐标计算。</text
-			><view class="chips"
-				><button
-					v-for="origin in DEMO_ORIGINS"
-					:key="origin.label"
-					class="chip"
+	<view class="preferences-page">
+		<view v-if="session.storageWarning || session.remoteError" class="session-warning">
+			<text v-if="session.storageWarning">{{ session.storageWarning }}</text>
+			<text v-if="session.remoteError">{{ session.remoteError }}</text>
+		</view>
+
+		<view class="preference-hero">
+			<image
+				class="hero-landscape"
+				src="/static/mine-ui/preference-landscape.jpg"
+				mode="aspectFill"
+			/>
+			<view class="hero-shade" />
+			<view class="hero-copy">
+				<text class="hero-title">这次，</text>
+				<text class="hero-title">想怎样出发？</text>
+				<text class="hero-subtitle">选择喜欢的，发现更合适的乡村。</text>
+			</view>
+		</view>
+
+		<view class="preference-card experience-card">
+			<view class="section-heading">
+				<view class="section-title-wrap">
+					<PreferenceGlyph name="leaf" />
+					<text class="section-title">01 · 你喜欢的乡村体验</text>
+				</view>
+				<text class="section-note">可多选</text>
+			</view>
+			<view class="tag-list">
+				<button
+					v-for="tag in TAGS"
+					:key="tag.id"
+					class="tag-option"
+					:class="{ selected: form.tagIds.includes(tag.id) }"
+					:aria-pressed="form.tagIds.includes(tag.id)"
+					@click="toggleTag(tag.id)"
+				>
+					<PreferenceGlyph :name="tagGlyphs[tag.name] || 'leaf'" />
+					<text>{{ tag.name }}</text>
+				</button>
+			</view>
+			<view class="hint-strip">
+				<PreferenceGlyph name="leaf" />
+				<text>{{
+					selectedTagNames.length
+						? `已选择${selectedTagNames.slice(0, 3).join('、')}${selectedTagNames.length > 3 ? '等体验' : ''}，推荐将结合这些兴趣。`
+						: '选择你感兴趣的体验，系统将推荐更符合你喜好的乡村。'
+				}}</text>
+			</view>
+		</view>
+
+		<view class="preference-card">
+			<view class="section-heading">
+				<view class="section-title-wrap">
+					<PreferenceGlyph name="currency" />
+					<text class="section-title">02 · 人均预算</text>
+				</view>
+			</view>
+			<view class="budget-options">
+				<button
+					v-for="option in BUDGET_OPTIONS"
+					:key="option.label"
+					class="budget-option"
 					:class="{
-						selected:
-							form.origin?.longitude === origin.longitude &&
-							form.origin?.latitude === origin.latitude,
+						selected: form.budgetMin === option.min && form.budgetMax === option.max,
 					}"
-					@click="
-						form.origin = { longitude: origin.longitude, latitude: origin.latitude }
-					"
+					:aria-pressed="form.budgetMin === option.min && form.budgetMax === option.max"
+					@click="chooseBudget(option.min, option.max)"
 				>
-					{{ origin.label }}</button
-				><button
-					class="chip"
-					:class="{ selected: form.origin === null }"
-					@click="form.origin = null"
+					{{ option.label }}
+				</button>
+			</view>
+			<view class="budget-modes">
+				<button
+					class="mode-option"
+					:class="{ selected: form.budgetMode === 'strict' }"
+					:aria-pressed="form.budgetMode === 'strict'"
+					@click="form.budgetMode = 'strict'"
 				>
-					不设出发地
-				</button></view
-			></view
-		>
-		<text class="form-heading">04 · 更在意什么</text
-		><view class="chips"
-			><button
-				class="chip"
-				:class="{ selected: form.weightMode === 'default' }"
-				@click="form.weightMode = 'default'"
-			>
-				均衡推荐</button
-			><button
-				class="chip"
-				:class="{ selected: form.weightMode === 'custom' }"
-				@click="form.weightMode = 'custom'"
-			>
-				自己调整
-			</button></view
-		>
-		<view v-if="form.weightMode === 'custom'" class="panel"
-			><view v-for="factor in FOCUS_ITEMS" :key="factor.key" class="focus-item"
-				><view class="row-between"
-					><text>{{ factor.label }}</text
-					><text class="focus-value">{{ form.focusWeights[factor.key] }} / 5</text></view
-				><slider
-					:value="form.focusWeights[factor.key]"
-					:min="0"
-					:max="5"
-					:step="1"
-					active-color="#63824f"
-					block-color="#63824f"
-					:block-size="20"
-					@change="setFocus(factor.key, $event)" /></view
-			><text class="field-hint">兴趣匹配固定占 30%，其余 70% 按五项关注值分配。</text></view
-		><text v-else class="field-hint"
-			>兴趣 30% · 资源 25% · 生态 20% · 交通 10% · 住宿 5% · 价格 10%</text
-		>
-		<view v-if="error" class="form-error">{{ error }}</view
-		><view class="form-actions"
-			><button class="button secondary" :disabled="saving" @click="reset">重置本页</button
-			><button class="button" :disabled="saving" :loading="saving" @click="save">
+					<PreferenceGlyph name="tag" />
+					<text>只看预算内</text>
+				</button>
+				<button
+					class="mode-option"
+					:class="{ selected: form.budgetMode === 'soft' }"
+					:aria-pressed="form.budgetMode === 'soft'"
+					@click="form.budgetMode = 'soft'"
+				>
+					<PreferenceGlyph name="eye" />
+					<text>也看看其他价位</text>
+				</button>
+			</view>
+			<text class="card-hint">
+				严格模式会筛除预算外目的地；弹性模式保留结果，但降低价格匹配分。
+			</text>
+		</view>
+
+		<view class="preference-card distance-card">
+			<view class="section-heading">
+				<view class="section-title-wrap">
+					<PreferenceGlyph name="location" />
+					<text class="section-title">03 · 愿意走多远</text>
+				</view>
+			</view>
+			<view class="distance-options">
+				<button
+					v-for="distance in distances"
+					:key="String(distance)"
+					class="distance-option"
+					:class="{ selected: form.distanceLimitKm === distance }"
+					:aria-pressed="form.distanceLimitKm === distance"
+					@click="chooseDistance(distance)"
+				>
+					{{ distance === null ? '不限距离' : `${distance} km 内` }}
+				</button>
+			</view>
+			<view class="origin-control">
+				<button class="origin-summary" @click="originExpanded = !originExpanded">
+					<view class="origin-copy">
+						<PreferenceGlyph name="location" />
+						<text>出发地：{{ selectedOrigin }}</text>
+					</view>
+					<text class="origin-edit">{{ originExpanded ? '收起' : '更改' }} ›</text>
+				</button>
+				<view v-if="originExpanded" class="origin-picker">
+					<text class="origin-caption">选择示例出发地，不会读取实时定位</text>
+					<view class="origin-options">
+						<button
+							v-for="origin in DEMO_ORIGINS"
+							:key="origin.label"
+							class="origin-option"
+							:class="{
+								selected:
+									form.origin?.longitude === origin.longitude &&
+									form.origin?.latitude === origin.latitude,
+							}"
+							@click="chooseOrigin(origin)"
+						>
+							{{ origin.label }}
+						</button>
+						<button
+							class="origin-option"
+							:class="{ selected: form.origin === null }"
+							@click="chooseOrigin(null)"
+						>
+							不设出发地
+						</button>
+					</view>
+				</view>
+			</view>
+			<view class="hint-strip distance-hint">
+				<PreferenceGlyph name="car" />
+				<text>根据所选示例出发地筛选周边乡村；无法计算的距离按原规则处理。</text>
+			</view>
+		</view>
+
+		<view class="preference-card weights-card">
+			<view class="section-heading">
+				<view class="section-title-wrap">
+					<PreferenceGlyph name="mountain" />
+					<text class="section-title">04 · 更在意什么</text>
+				</view>
+				<button class="reset-weights" :disabled="saving" @click="resetWeights">
+					恢复默认
+				</button>
+			</view>
+			<view class="weight-mode" :class="{ custom: form.weightMode === 'custom' }">
+				{{ form.weightMode === 'custom' ? '自己调整' : '均衡推荐' }}
+				<text>· 拖动任一滑块即可切换模式</text>
+			</view>
+			<view class="weight-list">
+				<view v-for="factor in FOCUS_ITEMS" :key="factor.key" class="weight-row">
+					<PreferenceGlyph :name="focusGlyphs[factor.key]" />
+					<text class="weight-label">{{ factor.label }}</text>
+					<slider
+						class="weight-slider"
+						:value="form.focusWeights[factor.key]"
+						:min="0"
+						:max="5"
+						:step="1"
+						:disabled="saving"
+						active-color="#78916f"
+						background-color="#e2e5dc"
+						block-color="#78916f"
+						:block-size="20"
+						@changing="setFocus(factor.key, $event)"
+						@change="setFocus(factor.key, $event)"
+					/>
+					<text class="weight-value">{{ form.focusWeights[factor.key] }} / 5</text>
+				</view>
+			</view>
+			<view class="hint-strip weight-hint">
+				<PreferenceGlyph name="info" />
+				<text>兴趣匹配固定占 30%，其余 70% 按以上五项关注权重分配。</text>
+			</view>
+		</view>
+	</view>
+
+	<view class="preference-footer">
+		<text v-if="error" class="save-error" role="alert">{{ error }}</text>
+		<view class="footer-actions">
+			<button class="reset-page-button" :disabled="saving" @click="resetPage">
+				重置本页
+			</button>
+			<button class="save-button" :disabled="saving" :loading="saving" @click="save">
 				保存并查看推荐
-			</button></view
-		><text class="field-hint final-hint">{{
-			DATA_SOURCE === 'api'
-				? '偏好保存在当前账号的服务端记录。重置后需保存才会生效。'
-				: '偏好只保存在本机。重置后需保存才会生效。'
-		}}</text>
+			</button>
+		</view>
+		<text class="footer-hint">
+			{{
+				DATA_SOURCE === 'api'
+					? '偏好保存到当前账号；重置后需保存才会生效。'
+					: '演示模式保存在本机；重置后需保存才会生效。'
+			}}
+		</text>
 	</view>
 </template>
+
 <style scoped lang="scss">
-.field-hint {
-	display: block;
+@use '../../styles/tokens' as t;
+
+.preferences-page {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 100%;
+	min-height: 100vh;
+	padding: 0 24rpx calc(228rpx + env(safe-area-inset-bottom));
+	overflow-x: hidden;
+	background: t.$color-page;
+	color: t.$color-text;
+}
+.session-warning {
+	display: flex;
+	flex-direction: column;
+	gap: 6rpx;
+	margin: 16rpx 0 0;
+	padding: 12rpx 16rpx;
+	border: 1rpx solid #e9d8b4;
+	border-radius: 12rpx;
+	background: #fbf5e9;
+	color: t.$color-warning;
+	font-size: 21rpx;
+	line-height: 1.5;
+	word-break: break-word;
+}
+.preference-hero {
+	position: relative;
+	width: calc(100% + 48rpx);
+	height: 310rpx;
+	margin: 0 -24rpx 22rpx;
+	overflow: hidden;
+	background: #edf0e5;
+}
+.hero-landscape,
+.hero-shade {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+}
+.hero-landscape {
+	opacity: 0.92;
+}
+.hero-shade {
+	background: linear-gradient(
+		90deg,
+		t.$color-page 0%,
+		rgba(247, 247, 239, 0.93) 25%,
+		rgba(247, 247, 239, 0.58) 50%,
+		rgba(247, 247, 239, 0.04) 100%
+	);
+}
+.hero-copy {
+	position: absolute;
+	left: 40rpx;
+	top: 22rpx;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+}
+.hero-title {
+	color: #173e2c;
+	font-family: Georgia, 'Songti SC', STSong, serif;
+	font-size: 56rpx;
+	font-weight: 700;
+	line-height: 1.18;
+}
+.hero-subtitle {
+	margin-top: 18rpx;
+	color: t.$color-text-secondary;
+	font-size: 26rpx;
+	line-height: 1.5;
+}
+.preference-card {
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+	margin: 0 0 18rpx;
+	padding: 26rpx 24rpx;
+	border: 1rpx solid t.$color-border;
+	border-radius: 25rpx;
+	background: t.$color-surface;
+}
+.section-heading,
+.section-title-wrap {
+	display: flex;
+	align-items: center;
+}
+.section-heading {
+	justify-content: space-between;
+	min-height: 42rpx;
+	margin-bottom: 18rpx;
+}
+.section-title-wrap {
+	min-width: 0;
+	gap: 14rpx;
+	color: t.$color-primary;
+}
+.section-title-wrap .preference-glyph {
+	width: 36rpx;
+	height: 36rpx;
+	flex-basis: 36rpx;
+}
+.section-title {
+	color: #173e2c;
+	font-size: 32rpx;
+	font-weight: 650;
+	line-height: 1.35;
+}
+.section-note {
+	flex-shrink: 0;
+	color: t.$color-text-muted;
 	font-size: 22rpx;
-	color: #939b84;
-	line-height: 1.8;
-	margin: 16rpx 0;
+}
+.tag-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12rpx;
+}
+.tag-option,
+.budget-option,
+.distance-option,
+.mode-option,
+.origin-option {
+	box-sizing: border-box;
+	margin: 0;
+	border: 1rpx solid transparent;
+	background: #f1f1ea;
+	color: #3d5145;
+}
+.tag-option::after,
+.budget-option::after,
+.distance-option::after,
+.mode-option::after,
+.origin-option::after,
+.reset-weights::after,
+.origin-summary::after,
+.reset-page-button::after,
+.save-button::after {
+	border: 0;
+}
+.tag-option {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 7rpx;
+	min-width: 110rpx;
+	min-height: 54rpx;
+	padding: 4rpx 13rpx;
+	border-radius: 14rpx;
+	font-size: 24rpx;
+	line-height: 1.25;
+}
+.tag-option .preference-glyph {
+	width: 32rpx;
+	height: 32rpx;
+	flex-basis: 32rpx;
+}
+.tag-option.selected,
+.budget-option.selected,
+.distance-option.selected {
+	border-color: t.$color-primary;
+	background: t.$color-primary;
+	color: #fffef9;
+}
+.tag-option.selected .preference-glyph {
+	color: #fffef9;
+}
+.hint-strip {
+	display: flex;
+	align-items: center;
+	gap: 12rpx;
+	min-height: 48rpx;
+	margin-top: 18rpx;
+	padding: 10rpx 14rpx;
+	border-radius: 13rpx;
+	background: #eff3e8;
+	color: #5d725d;
+	font-size: 22rpx;
+	line-height: 1.45;
+}
+.hint-strip .preference-glyph {
+	width: 32rpx;
+	height: 32rpx;
+	flex-basis: 32rpx;
+	color: t.$color-sage;
+}
+.budget-options {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10rpx;
+}
+.budget-option {
+	width: calc((100% - 20rpx) / 3);
+	min-width: 0;
+	height: 54rpx;
+	padding: 0 8rpx;
+	border-radius: 14rpx;
+	font-size: 25rpx;
+	line-height: 54rpx;
+	white-space: nowrap;
 }
 .budget-modes {
 	display: flex;
-	gap: 16rpx;
-	margin-top: 24rpx;
+	gap: 10rpx;
+	margin-top: 16rpx;
 }
-.origin-panel .chips {
-	margin-top: 22rpx;
+.mode-option {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8rpx;
+	flex: 1;
+	min-width: 0;
+	min-height: 52rpx;
+	padding: 6rpx 8rpx;
+	border-color: #e7e9e0;
+	border-radius: 13rpx;
+	background: #f5f5ef;
+	color: t.$color-text-muted;
+	font-size: 23rpx;
+	line-height: 1.3;
 }
-.origin-title {
-	font-size: 27rpx;
-	font-weight: 600;
+.mode-option .preference-glyph {
+	width: 30rpx;
+	height: 30rpx;
+	flex-basis: 30rpx;
 }
-.focus-item {
-	font-size: 27rpx;
-	margin-bottom: 26rpx;
+.mode-option.selected {
+	border-color: #91a78b;
+	background: #fffef9;
+	color: t.$color-primary;
 }
-.focus-value {
-	color: #729260;
+.card-hint {
+	display: block;
+	margin: 14rpx 2rpx 0;
+	color: t.$color-text-secondary;
+	font-size: 22rpx;
+	line-height: 1.55;
+}
+.distance-options {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10rpx;
+}
+.distance-option {
+	flex: 1 1 calc(20% - 10rpx);
+	min-width: 98rpx;
+	height: 52rpx;
+	padding: 0 8rpx;
+	border-radius: 13rpx;
+	font-size: 24rpx;
+	line-height: 52rpx;
+	white-space: nowrap;
+}
+.origin-control {
+	margin-top: 13rpx;
+}
+.origin-summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+	min-height: 50rpx;
+	margin: 0;
+	padding: 0 3rpx;
+	border: 0;
+	background: transparent;
+	color: t.$color-text-secondary;
+	text-align: left;
+}
+.origin-copy {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	gap: 8rpx;
 	font-size: 23rpx;
 }
-.form-actions {
+.origin-copy .preference-glyph {
+	width: 30rpx;
+	height: 30rpx;
+	flex-basis: 30rpx;
+	color: t.$color-sage;
+}
+.origin-edit {
+	flex-shrink: 0;
+	margin-left: 8rpx;
+	color: t.$color-primary;
+	font-size: 23rpx;
+}
+.origin-picker {
+	margin-top: 4rpx;
+	padding: 14rpx 14rpx 12rpx;
+	border-radius: 13rpx;
+	background: #f4f5ef;
+}
+.origin-caption {
+	display: block;
+	margin-bottom: 10rpx;
+	color: t.$color-text-muted;
+	font-size: 21rpx;
+}
+.origin-options {
 	display: flex;
-	gap: 20rpx;
-	margin-top: 42rpx;
+	flex-wrap: wrap;
+	gap: 8rpx;
 }
-.form-actions .button {
+.origin-option {
+	min-height: 44rpx;
+	padding: 6rpx 12rpx;
+	border-radius: 12rpx;
+	font-size: 21rpx;
+}
+.origin-option.selected {
+	border-color: #90a58a;
+	background: #eaf0e4;
+	color: t.$color-primary;
+}
+.distance-hint {
+	margin-top: 12rpx;
+}
+.reset-weights {
+	flex-shrink: 0;
+	margin: 0;
+	padding: 7rpx 12rpx;
+	border: 0;
+	border-radius: 10rpx;
+	background: #eff2e8;
+	color: t.$color-primary;
+	font-size: 21rpx;
+}
+.reset-weights[disabled] {
+	opacity: 0.5;
+}
+.weight-mode {
+	margin: -2rpx 0 14rpx 50rpx;
+	color: t.$color-text-muted;
+	font-size: 21rpx;
+}
+.weight-mode.custom {
+	color: t.$color-primary;
+}
+.weight-mode text {
+	color: t.$color-text-muted;
+}
+.weight-list {
+	display: flex;
+	flex-direction: column;
+	gap: 10rpx;
+}
+.weight-row {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	min-height: 50rpx;
+	gap: 9rpx;
+	color: t.$color-primary;
+}
+.weight-row .preference-glyph {
+	width: 34rpx;
+	height: 34rpx;
+	flex-basis: 34rpx;
+}
+.weight-label {
+	width: 108rpx;
+	flex: 0 0 108rpx;
+	color: t.$color-text;
+	font-size: 23rpx;
+	white-space: nowrap;
+}
+.weight-slider {
 	flex: 1;
+	width: 0;
+	min-width: 0;
+	margin: 0 4rpx;
+	padding: 0;
 }
-.form-actions .button.secondary {
-	flex: 0.55;
+.weight-value {
+	width: 58rpx;
+	flex: 0 0 58rpx;
+	color: t.$color-text-secondary;
+	font-size: 21rpx;
+	text-align: right;
+	font-variant-numeric: tabular-nums;
 }
-.final-hint {
+.weight-hint {
+	margin-top: 16rpx;
+}
+.weight-hint .preference-glyph {
+	color: t.$color-sage;
+}
+.preference-footer {
+	position: fixed;
+	z-index: 20;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	box-sizing: border-box;
+	width: auto;
+	padding: 14rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
+	border-top: 1rpx solid rgba(227, 231, 220, 0.9);
+	background: rgba(247, 247, 239, 0.98);
+}
+.footer-actions {
+	display: flex;
+	gap: 12rpx;
+}
+.reset-page-button,
+.save-button {
+	box-sizing: border-box;
+	height: 74rpx;
+	margin: 0;
+	padding: 0 12rpx;
+	border: 0;
+	border-radius: 16rpx;
+	font-size: 27rpx;
+	font-weight: 600;
+	line-height: 74rpx;
+}
+.reset-page-button {
+	flex: 0.75;
+	background: #e9ede3;
+	color: t.$color-primary;
+}
+.save-button {
+	flex: 1.25;
+	background: t.$color-primary;
+	color: #fffef9;
+}
+.save-button[disabled],
+.reset-page-button[disabled] {
+	opacity: 0.56;
+}
+.footer-hint {
+	display: block;
+	margin-top: 8rpx;
+	color: t.$color-text-muted;
+	font-size: 20rpx;
+	line-height: 1.4;
 	text-align: center;
 }
-.preferences-page {
-	padding-bottom: calc(35rpx + env(safe-area-inset-bottom));
+.save-error {
+	display: block;
+	margin: 0 0 10rpx;
+	color: t.$color-error;
+	font-size: 22rpx;
+	line-height: 1.4;
+}
+@media screen and (max-width: 360px) {
+	.preferences-page {
+		padding-right: 18rpx;
+		padding-left: 18rpx;
+	}
+	.preference-hero {
+		width: calc(100% + 36rpx);
+		margin-right: -18rpx;
+		margin-left: -18rpx;
+	}
+	.budget-option {
+		font-size: 22rpx;
+	}
+	.distance-option {
+		min-width: 92rpx;
+	}
+	.weight-label {
+		width: 96rpx;
+		flex-basis: 96rpx;
+		font-size: 22rpx;
+	}
+	.weight-value {
+		width: 54rpx;
+		flex-basis: 54rpx;
+		font-size: 20rpx;
+	}
 }
 </style>
