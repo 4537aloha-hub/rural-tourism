@@ -147,11 +147,7 @@ async function save() {
 		</view>
 
 		<view class="preference-hero">
-			<image
-				class="hero-landscape"
-				src="/static/mine-ui/preference-landscape.jpg"
-				mode="aspectFill"
-			/>
+			<image class="hero-landscape" src="/static/images/lake-village.jpg" mode="aspectFill" />
 			<view class="hero-shade" />
 			<view class="hero-copy">
 				<text class="hero-title">这次，</text>
@@ -306,10 +302,6 @@ async function save() {
 					恢复默认
 				</button>
 			</view>
-			<view class="weight-mode" :class="{ custom: form.weightMode === 'custom' }">
-				{{ form.weightMode === 'custom' ? '自己调整' : '均衡推荐' }}
-				<text>· 拖动任一滑块即可切换模式</text>
-			</view>
 			<view class="weight-list">
 				<view v-for="factor in FOCUS_ITEMS" :key="factor.key" class="weight-row">
 					<PreferenceGlyph :name="focusGlyphs[factor.key]" />
@@ -366,7 +358,7 @@ async function save() {
 	width: 100%;
 	max-width: 100%;
 	min-height: 100vh;
-	padding: 0 24rpx calc(228rpx + env(safe-area-inset-bottom));
+	padding: 0 24rpx calc(154rpx + env(safe-area-inset-bottom));
 	overflow-x: hidden;
 	background: t.$color-page;
 	color: t.$color-text;
@@ -388,7 +380,7 @@ async function save() {
 .preference-hero {
 	position: relative;
 	width: calc(100% + 48rpx);
-	height: 310rpx;
+	height: 220rpx;
 	margin: 0 -24rpx 22rpx;
 	overflow: hidden;
 	background: #edf0e5;
@@ -404,21 +396,24 @@ async function save() {
 	height: 100%;
 }
 .hero-landscape {
-	opacity: 0.92;
+	opacity: 1;
 }
 .hero-shade {
-	background: linear-gradient(
-		90deg,
-		t.$color-page 0%,
-		rgba(247, 247, 239, 0.93) 25%,
-		rgba(247, 247, 239, 0.58) 50%,
-		rgba(247, 247, 239, 0.04) 100%
-	);
+	background:
+		linear-gradient(0deg, rgba(247, 247, 239, 0.3), transparent 32%),
+		linear-gradient(
+			90deg,
+			rgba(247, 247, 239, 0.98) 0%,
+			rgba(247, 247, 239, 0.9) 28%,
+			rgba(247, 247, 239, 0.58) 52%,
+			rgba(247, 247, 239, 0.08) 86%,
+			transparent 100%
+		);
 }
 .hero-copy {
 	position: absolute;
-	left: 40rpx;
-	top: 22rpx;
+	left: 42rpx;
+	top: 14rpx;
 	display: flex;
 	flex-direction: column;
 	align-items: flex-start;
@@ -426,24 +421,24 @@ async function save() {
 .hero-title {
 	color: #173e2c;
 	font-family: Georgia, 'Songti SC', STSong, serif;
-	font-size: 56rpx;
+	font-size: 62rpx;
 	font-weight: 700;
-	line-height: 1.18;
+	line-height: 1.12;
 }
 .hero-subtitle {
-	margin-top: 18rpx;
+	margin-top: 12rpx;
 	color: t.$color-text-secondary;
-	font-size: 26rpx;
+	font-size: 25rpx;
 	line-height: 1.5;
 }
 .preference-card {
 	box-sizing: border-box;
 	width: 100%;
 	min-width: 0;
-	margin: 0 0 18rpx;
-	padding: 26rpx 24rpx;
+	margin: 0 0 20rpx;
+	padding: 30rpx 28rpx;
 	border: 1rpx solid t.$color-border;
-	border-radius: 25rpx;
+	border-radius: 26rpx;
 	background: t.$color-surface;
 }
 .section-heading,
@@ -453,22 +448,22 @@ async function save() {
 }
 .section-heading {
 	justify-content: space-between;
-	min-height: 42rpx;
-	margin-bottom: 18rpx;
+	min-height: 46rpx;
+	margin-bottom: 20rpx;
 }
 .section-title-wrap {
 	min-width: 0;
-	gap: 14rpx;
+	gap: 12rpx;
 	color: t.$color-primary;
 }
 .section-title-wrap .preference-glyph {
-	width: 36rpx;
-	height: 36rpx;
-	flex-basis: 36rpx;
+	width: 40rpx;
+	height: 40rpx;
+	flex-basis: 40rpx;
 }
 .section-title {
 	color: #173e2c;
-	font-size: 32rpx;
+	font-size: 33rpx;
 	font-weight: 650;
 	line-height: 1.35;
 }
@@ -478,9 +473,9 @@ async function save() {
 	font-size: 22rpx;
 }
 .tag-list {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 12rpx;
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 14rpx 12rpx;
 }
 .tag-option,
 .budget-option,
@@ -509,17 +504,18 @@ async function save() {
 	align-items: center;
 	justify-content: center;
 	gap: 7rpx;
-	min-width: 110rpx;
-	min-height: 54rpx;
-	padding: 4rpx 13rpx;
-	border-radius: 14rpx;
-	font-size: 24rpx;
+	width: 100%;
+	min-width: 0;
+	min-height: 64rpx;
+	padding: 4rpx 4rpx;
+	border-radius: 18rpx;
+	font-size: 25rpx;
 	line-height: 1.25;
 }
 .tag-option .preference-glyph {
-	width: 32rpx;
-	height: 32rpx;
-	flex-basis: 32rpx;
+	width: 34rpx;
+	height: 34rpx;
+	flex-basis: 34rpx;
 }
 .tag-option.selected,
 .budget-option.selected,
@@ -535,40 +531,40 @@ async function save() {
 	display: flex;
 	align-items: center;
 	gap: 12rpx;
-	min-height: 48rpx;
+	min-height: 56rpx;
 	margin-top: 18rpx;
-	padding: 10rpx 14rpx;
+	padding: 10rpx 16rpx;
 	border-radius: 13rpx;
 	background: #eff3e8;
 	color: #5d725d;
-	font-size: 22rpx;
+	font-size: 23rpx;
 	line-height: 1.45;
 }
 .hint-strip .preference-glyph {
-	width: 32rpx;
-	height: 32rpx;
-	flex-basis: 32rpx;
+	width: 34rpx;
+	height: 34rpx;
+	flex-basis: 34rpx;
 	color: t.$color-sage;
 }
 .budget-options {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 10rpx;
+	gap: 12rpx;
 }
 .budget-option {
-	width: calc((100% - 20rpx) / 3);
+	width: calc((100% - 24rpx) / 3);
 	min-width: 0;
-	height: 54rpx;
+	height: 62rpx;
 	padding: 0 8rpx;
-	border-radius: 14rpx;
+	border-radius: 16rpx;
 	font-size: 25rpx;
-	line-height: 54rpx;
+	line-height: 62rpx;
 	white-space: nowrap;
 }
 .budget-modes {
 	display: flex;
-	gap: 10rpx;
-	margin-top: 16rpx;
+	gap: 12rpx;
+	margin-top: 20rpx;
 }
 .mode-option {
 	display: flex;
@@ -577,19 +573,19 @@ async function save() {
 	gap: 8rpx;
 	flex: 1;
 	min-width: 0;
-	min-height: 52rpx;
-	padding: 6rpx 8rpx;
+	min-height: 62rpx;
+	padding: 6rpx 10rpx;
 	border-color: #e7e9e0;
-	border-radius: 13rpx;
+	border-radius: 16rpx;
 	background: #f5f5ef;
 	color: t.$color-text-muted;
-	font-size: 23rpx;
+	font-size: 24rpx;
 	line-height: 1.3;
 }
 .mode-option .preference-glyph {
-	width: 30rpx;
-	height: 30rpx;
-	flex-basis: 30rpx;
+	width: 32rpx;
+	height: 32rpx;
+	flex-basis: 32rpx;
 }
 .mode-option.selected {
 	border-color: #91a78b;
@@ -598,35 +594,35 @@ async function save() {
 }
 .card-hint {
 	display: block;
-	margin: 14rpx 2rpx 0;
+	margin: 16rpx 2rpx 0;
 	color: t.$color-text-secondary;
-	font-size: 22rpx;
+	font-size: 23rpx;
 	line-height: 1.55;
 }
 .distance-options {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 10rpx;
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 8rpx;
 }
 .distance-option {
-	flex: 1 1 calc(20% - 10rpx);
-	min-width: 98rpx;
-	height: 52rpx;
-	padding: 0 8rpx;
-	border-radius: 13rpx;
-	font-size: 24rpx;
-	line-height: 52rpx;
+	width: 100%;
+	min-width: 0;
+	height: 58rpx;
+	padding: 0 2rpx;
+	border-radius: 15rpx;
+	font-size: 21rpx;
+	line-height: 58rpx;
 	white-space: nowrap;
 }
 .origin-control {
-	margin-top: 13rpx;
+	margin-top: 8rpx;
 }
 .origin-summary {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	width: 100%;
-	min-height: 50rpx;
+	min-height: 44rpx;
 	margin: 0;
 	padding: 0 3rpx;
 	border: 0;
@@ -639,7 +635,7 @@ async function save() {
 	align-items: center;
 	min-width: 0;
 	gap: 8rpx;
-	font-size: 23rpx;
+	font-size: 22rpx;
 }
 .origin-copy .preference-glyph {
 	width: 30rpx;
@@ -651,7 +647,7 @@ async function save() {
 	flex-shrink: 0;
 	margin-left: 8rpx;
 	color: t.$color-primary;
-	font-size: 23rpx;
+	font-size: 22rpx;
 }
 .origin-picker {
 	margin-top: 4rpx;
@@ -682,12 +678,17 @@ async function save() {
 	color: t.$color-primary;
 }
 .distance-hint {
-	margin-top: 12rpx;
+	min-height: 48rpx;
+	margin-top: 8rpx;
+	padding-top: 8rpx;
+	padding-bottom: 8rpx;
+	font-size: 21rpx;
 }
 .reset-weights {
 	flex-shrink: 0;
 	margin: 0;
-	padding: 7rpx 12rpx;
+	min-height: 44rpx;
+	padding: 6rpx 12rpx;
 	border: 0;
 	border-radius: 10rpx;
 	background: #eff2e8;
@@ -697,28 +698,18 @@ async function save() {
 .reset-weights[disabled] {
 	opacity: 0.5;
 }
-.weight-mode {
-	margin: -2rpx 0 14rpx 50rpx;
-	color: t.$color-text-muted;
-	font-size: 21rpx;
-}
-.weight-mode.custom {
-	color: t.$color-primary;
-}
-.weight-mode text {
-	color: t.$color-text-muted;
-}
 .weight-list {
 	display: flex;
 	flex-direction: column;
-	gap: 10rpx;
+	gap: 8rpx;
 }
 .weight-row {
-	display: flex;
+	display: grid;
+	grid-template-columns: 36rpx 108rpx minmax(0, 1fr) 58rpx;
 	align-items: center;
 	min-width: 0;
-	min-height: 50rpx;
-	gap: 9rpx;
+	min-height: 56rpx;
+	column-gap: 9rpx;
 	color: t.$color-primary;
 }
 .weight-row .preference-glyph {
@@ -734,22 +725,23 @@ async function save() {
 	white-space: nowrap;
 }
 .weight-slider {
-	flex: 1;
-	width: 0;
+	display: block;
+	width: 100%;
 	min-width: 0;
-	margin: 0 4rpx;
+	box-sizing: border-box;
+	height: 56rpx;
+	margin: 0;
 	padding: 0;
 }
 .weight-value {
 	width: 58rpx;
-	flex: 0 0 58rpx;
 	color: t.$color-text-secondary;
 	font-size: 21rpx;
 	text-align: right;
 	font-variant-numeric: tabular-nums;
 }
 .weight-hint {
-	margin-top: 16rpx;
+	margin-top: 12rpx;
 }
 .weight-hint .preference-glyph {
 	color: t.$color-sage;
@@ -762,7 +754,7 @@ async function save() {
 	bottom: 0;
 	box-sizing: border-box;
 	width: auto;
-	padding: 14rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
+	padding: 10rpx 24rpx calc(12rpx + env(safe-area-inset-bottom));
 	border-top: 1rpx solid rgba(227, 231, 220, 0.9);
 	background: rgba(247, 247, 239, 0.98);
 }
@@ -773,14 +765,14 @@ async function save() {
 .reset-page-button,
 .save-button {
 	box-sizing: border-box;
-	height: 74rpx;
+	height: 72rpx;
 	margin: 0;
 	padding: 0 12rpx;
 	border: 0;
 	border-radius: 16rpx;
-	font-size: 27rpx;
+	font-size: 26rpx;
 	font-weight: 600;
-	line-height: 74rpx;
+	line-height: 72rpx;
 }
 .reset-page-button {
 	flex: 0.75;
@@ -800,8 +792,8 @@ async function save() {
 	display: block;
 	margin-top: 8rpx;
 	color: t.$color-text-muted;
-	font-size: 20rpx;
-	line-height: 1.4;
+	font-size: 21rpx;
+	line-height: 1.3;
 	text-align: center;
 }
 .save-error {
@@ -821,16 +813,25 @@ async function save() {
 		margin-right: -18rpx;
 		margin-left: -18rpx;
 	}
+	.tag-list {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
 	.budget-option {
 		font-size: 22rpx;
 	}
+	.distance-options {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
 	.distance-option {
-		min-width: 92rpx;
+		font-size: 22rpx;
 	}
 	.weight-label {
 		width: 96rpx;
 		flex-basis: 96rpx;
 		font-size: 22rpx;
+	}
+	.weight-row {
+		grid-template-columns: 36rpx 96rpx minmax(0, 1fr) 54rpx;
 	}
 	.weight-value {
 		width: 54rpx;
