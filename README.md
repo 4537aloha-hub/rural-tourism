@@ -27,6 +27,43 @@
 
 ---
 
+## 运行截图
+
+### 移动端（微信小程序 / H5）
+
+支持首页发现与分类筛选、基于偏好与生态评分的智能推荐，以及包含生态环境指标与资源详情的乡村介绍页：
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/images/mini-discovery.png" alt="移动端发现首页" width="100%" /><br />
+      <sub>首页发现</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/images/mini-recommend.png" alt="移动端智能推荐" width="100%" /><br />
+      <sub>智能推荐</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/images/mini-detail.png" alt="移动端乡村详情" width="100%" /><br />
+      <sub>乡村详情与生态指标</sub>
+    </td>
+  </tr>
+</table>
+
+### 管理后台 · 系统概览
+
+集中展示乡村总数、生态与旅游资源综合评分对比、资料完整率以及待审核动态，支持快速进入编辑与数据巡检。
+
+![Admin Overview](docs/images/admin-overview.png)
+
+### 管理后台 · 乡村与资源管理
+
+支持按生态等级、状态与区域检索乡村记录，提供卡片与紧凑表格双视图切换，并可进入单村生态指标、资源与资料溯源维护页。
+
+![Admin Villages](docs/images/admin-villages.png)
+
+---
+
 ## 系统架构
 
 采用 **pnpm workspace 单仓库**，运行时由 **uni-app 移动端**、**Vue 3 管理后台** 与 **Express 5 后端服务** 组成，数据层使用 **MySQL 8.0+** 与本地静态图库，并按需接入 AgentFlow Studio、腾讯位置服务与微信开放平台：
@@ -59,7 +96,7 @@ rural-tourism/
 │   ├── sql/                    # 数据库增量迁移脚本（001–014）
 │   ├── uploads/                # 本地静态资源目录（乡村实景图库）
 │   └── tests/                  # 后端单元测试与集成测试
-└── docs/                       # 系统架构图（深色 / 浅色 SVG）
+└── docs/                       # 系统架构图（深色 / 浅色 SVG）与运行截图
 ```
 
 ---
