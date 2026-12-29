@@ -1,0 +1,75 @@
+@use 'sass:map';
+@use './design-system.tokens' as rui;
+
+@mixin emit-rui-properties {
+	@each $name, $value in rui.$rui-colors {
+		--rui-color-#{$name}: #{$value};
+	}
+	@each $name, $value in rui.$rui-spacing-rpx {
+		--rui-space-#{$name}: #{$value};
+	}
+	@each $name, $value in rui.$rui-font-sizes-rpx {
+		--rui-type-#{$name}: #{$value};
+	}
+	@each $name, $value in rui.$rui-font-weights {
+		--rui-weight-#{$name}: #{$value};
+	}
+	@each $name, $value in rui.$rui-line-heights {
+		--rui-leading-#{$name}: #{$value};
+	}
+	@each $name, $value in rui.$rui-letter-spacing {
+		--rui-tracking-#{$name}: #{$value};
+	}
+	@each $name, $value in rui.$rui-radii-rpx {
+		--rui-radius-#{$name}: #{$value};
+	}
+	@each $name, $value in rui.$rui-shadows {
+		--rui-shadow-#{$name}: #{$value};
+	}
+	@each $name, $value in rui.$rui-icon-sizes-rpx {
+		--rui-icon-size-#{$name}: #{$value};
+	}
+	--rui-border-color: #{map.get(rui.$rui-borders, color)};
+	--rui-border-width: #{map.get(rui.$rui-borders, width)};
+	--rui-divider-width: #{map.get(rui.$rui-borders, divider-width)};
+	--rui-font-family: #{rui.$rui-font-family};
+	--rui-hit-target-min: #{rui.$rui-hit-target-min};
+	--rui-ratio-widescreen: #{rui.$rui-ratio-widescreen};
+	--rui-ratio-demo-panorama: #{rui.$rui-ratio-demo-panorama};
+}
+
+:root,
+page {
+	@include emit-rui-properties;
+}
+
+// Opt-in utility classes for future gradual migration; no base elements are reset.
+.rui-text-ellipsis {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.rui-text-clamp-2 {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+
+.rui-divider {
+	height: map.get(rui.$rui-borders, divider-width);
+	background-color: rui.rui-color(border);
+}
+
+.rui-safe-area-bottom {
+	@include rui.rui-safe-area-padding(bottom);
+}
+
+.rui-hit-target {
+	min-width: rui.$rui-hit-target-min;
+	min-height: rui.$rui-hit-target-min;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}

@@ -63,7 +63,7 @@ export function ecologyExplanation(
 		label:
 			value === null
 				? '生态数据不足'
-				: `${environment?.sourceType === 'demo' ? '演示生态' : sourcePending ? '生态参考（来源待核实）' : '生态参考'} ${displayScore(value)}`,
+				: `${environment?.sourceType === 'demo' ? '演示生态' : '生态'} ${displayScore(value, 1)}`,
 		note: blockedDemo
 			? ECO_COPY.blockedDemo
 			: value === null
@@ -120,31 +120,31 @@ export function explainRecommendation(
 		dimensionsKnown;
 	const tags = strings(recommendation?.matchedTags);
 	const interest = !preferences
-		? '未保存本次偏好上下文；兴趣匹配分仅按返回结果展示。'
+		? '按当前综合条件匹配展示。'
 		: !preferences.tagIds.length
-			? '未选择旅游兴趣，后端采用中性兴趣匹配分，不表示命中了某种偏好。'
+			? '尚未设置旅行偏好，按综合条件为你推荐。'
 			: tags.length
-				? `命中兴趣：${tags.join('、')}。匹配分及其权重由后端返回。`
-				: '本次未命中所选兴趣，其他维度仍可能影响排序。';
+				? `符合你的兴趣偏好：${tags.join('、')}。`
+				: '未命中已选标签，按生态、交通与价格等维度综合排序。';
 	const budgetRange = preferences
 		? `人均预算：${preferences.budgetMin === null ? '不限下限' : `¥${preferences.budgetMin}`} ～ ${preferences.budgetMax === null ? '不限上限' : `¥${preferences.budgetMax}`}`
-		: '本次预算条件未保存';
+		: '未设置预算条件';
 	const budget = !costKnown
-		? '费用待核实，不能把未知费用当免费或推断预算匹配。'
+		? '人均消费信息暂未收录。'
 		: !preferences
-			? '预算匹配上下文缺失，只展示后端价格匹配分。'
+			? '按当前价格区间匹配展示。'
 			: preferences.budgetMin === null && preferences.budgetMax === null
-				? '未限制人均预算，价格匹配分仍按后端规则计算。'
-				: `${budgetRange}。${preferences.budgetMode === 'strict' ? '严格预算会过滤范围外的乡村。' : '柔性预算允许保留范围外的乡村，通过价格匹配分影响推荐总分。'}`;
+				? '未限制人均预算。'
+				: `${budgetRange}。${preferences.budgetMode === 'strict' ? '严格预算会过滤范围外的乡村。' : '柔性预算会结合价格匹配度综合排序。'}`;
 	const distance = finite(recommendation?.distanceKm)
-		? `直线距离 ${recommendation.distanceKm} km；不是道路里程，也不代表驾车时间。`
+		? `直线距离 ${recommendation.distanceKm} km。`
 		: preferences?.origin === null
-			? '未设置出发地，未计算直线距离；未提供道路里程。'
-			: '本次未提供直线距离；不估算道路里程或行程时间。';
+			? '未设置出发地，未计算直线距离。'
+			: '暂未提供直线距离。';
 	let unavailable = !village
 		? '缺少乡村资料快照，无法核对推荐依据。'
 		: ecology.score === null
-			? `数据不足：${ecology.note}`
+			? ecology.note
 			: !costKnown || !located
 				? '费用或坐标资料不足，不能解释为有效推荐。'
 				: !recommendation
@@ -154,18 +154,63 @@ export function explainRecommendation(
 						: '当前偏好下未返回有效推荐，不推断具体排除原因。';
 	if (recommendation && village && recommendation.villageId !== village.id)
 		unavailable = '推荐记录与乡村不匹配，未展示其他乡村的评分和理由。';
+	const status = !village
+		? 'missing-snapshot'
+		: recommendation && recommendation.villageId !== village.id
+			? 'mismatched-record'
+			: ecology.score === null
+				? 'insufficient-data'
+				: !costKnown || !located
+					? 'missing-required-data'
+					: !recommendation
+						? 'not-in-current-results'
+						: !dimensionsKnown
+							? 'incomplete-breakdown'
+							: available
+								? 'included'
+								: 'unavailable';
+	const statusLabel =
+		status === 'included'
+			? '已纳入本次推荐'
+			: status === 'insufficient-data'
+				? '尚未形成推荐评分'
+				: status === 'missing-required-data'
+					? '推荐参考信息不完整'
+					: status === 'not-in-current-results'
+						? '当前结果中未包含'
+						: status === 'incomplete-breakdown'
+							? '推荐依据不完整'
+							: status === 'mismatched-record'
+								? '推荐记录待核对'
+								: status === 'missing-snapshot'
+									? '暂无法核对推荐'
+									: '推荐暂不可用';
+	const summary =
+		status === 'included'
+			? '该乡村已纳入本次偏好匹配结果。'
+			: status === 'insufficient-data'
+				? '当前可用资料不足，暂无法提供可靠的推荐参考。'
+				: status === 'missing-required-data'
+					? '费用或位置资料不完整，暂无法提供可靠的推荐参考。'
+					: status === 'not-in-current-results'
+						? '本次结果未包含该乡村，可调整偏好后重新查看。'
+						: status === 'incomplete-breakdown'
+							? '推荐分项资料不完整，暂不展示评分结论。'
+							: status === 'mismatched-record'
+								? '推荐记录与当前乡村资料不匹配，暂不展示评分。'
+								: status === 'missing-snapshot'
+									? '缺少乡村资料快照，暂无法核对本次推荐。'
+									: '暂时无法核对本次推荐依据。';
 	return {
 		available,
+		status,
+		statusLabel,
+		summary,
 		total: available ? score(recommendation?.totalScore) : null,
 		rows,
 		reasons: available ? strings(recommendation?.reasons) : [],
-		badge: !village ? '资料来源不足' : sourceDemo ? '含演示资料 / 评分' : '真实乡村参考资料',
-		sourceNote: sourceDemo
-			? '演示数据只供体验，不代表真实价格或环境。'
-			: village?.provenance?.reviewStatus === 'approved' &&
-				  village.provenance.verificationStatus === 'recorded'
-				? '村情来源已审核不等于生态监测认证；分数须结合各项来源理解。'
-				: '来源未取得有效审核结论或未独立记录，不能视为已核实或权威资料。',
+		badge: !village ? '资料不足' : sourceDemo ? '演示资料' : '',
+		sourceNote: sourceDemo ? '演示数据仅供体验，不代表真实价格或环境。' : '',
 		interest,
 		budget,
 		budgetRange,
@@ -173,8 +218,10 @@ export function explainRecommendation(
 		ecology: ecology.note,
 		unavailable,
 		cost: costKnown
-			? `${sourceDemo ? '人均费用示例' : '人均参考费用'} ¥${village!.averageCost}，出行前请核实实际费用。`
-			: '费用待核实',
-		resource: `旅游资源、交通和住宿分项均使用后端评价${sourceDemo ? '，其中演示值不代表实际服务质量' : '，不能仅凭分数认定资料权威'}。`,
+			? `${sourceDemo ? '人均费用示例' : '人均参考'} ¥${village!.averageCost}`
+			: '暂无消费信息',
+		resource: sourceDemo
+			? '旅游资源、交通与住宿分项为演示评分。'
+			: '综合旅游资源、交通便利度与住宿体验进行评价。',
 	};
 }

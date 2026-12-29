@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { onLoad, onShow } from '@dcloudio/uni-app';
-import TripPlan from '../../components/TripPlan.vue';
+import TripPlan from '../components/TripPlan.vue';
 import DemoNotice from '../../components/DemoNotice.vue';
 import FeedbackState from '../../components/FeedbackState.vue';
 import { travelApi } from '../../api/travel';
 import { useSessionStore } from '../../stores/session';
-import { DATA_SOURCE } from '../../api/runtime';
+import { AUTH_MODE, DATA_SOURCE } from '../../api/runtime';
 import { openUser } from '../../utils/navigation';
 import type { TripRecord } from '../../types/travel';
 import { usePageScope } from '../../utils/pageScope';
@@ -40,7 +40,12 @@ async function load() {
 	try {
 		await session.ensureReady();
 		if (!ticket.current()) return;
-		if (DATA_SOURCE === 'api' && !session.user) throw new Error('请连接账号查看行程');
+		if (DATA_SOURCE === 'api' && !session.user)
+			throw new Error(
+				AUTH_MODE === 'wechat'
+					? '请登录后查看行程'
+					: '当前未提供可用登录方式，无法查看行程',
+			);
 		const r = await travelApi.trip(id);
 		if (ticket.current() && revision === session.authRevision) record.value = r;
 	} catch (e) {
@@ -131,12 +136,10 @@ onShow(load);
 			loading-title="正在加载行程快照"
 			:loading="loading"
 			:error="error"
-			:action-text="DATA_SOURCE === 'api' && !session.user ? '连接账号' : '重新加载'"
-			@action="DATA_SOURCE === 'api' && !session.user ? openUser() : retryLoad()"
+			:show-action="DATA_SOURCE !== 'api' || !!session.user || AUTH_MODE === 'wechat'"
+			:action-text="DATA_SOURCE === 'api' && !session.user ? '微信登录' : '重新加载'"
+			@action="DATA_SOURCE === 'api' && !session.user && AUTH_MODE === 'wechat' ? openUser() : retryLoad()"
 		/><template v-if="record && !loading && !error"
-			><text class="page-title">留下一段乡野时光</text
-			><text class="page-subtitle"
-				>保存于 {{ record.createdAt.slice(0, 10) }} · #{{ record.id }}</text
 			><TripPlan :plan="record.plan" snapshot />
 			<FeedbackState compact :error="deleteError" :show-action="false" />
 			<button
@@ -151,6 +154,12 @@ onShow(load);
 	>
 </template>
 <style scoped lang="scss">
+.page {
+	box-sizing: border-box;
+	min-height: 100vh;
+	padding-top: 12px;
+	background: #f6f7f9;
+}
 .remove {
 	margin-top: 28rpx;
 }

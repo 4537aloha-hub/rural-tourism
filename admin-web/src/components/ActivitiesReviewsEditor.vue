@@ -1,7 +1,11 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
-import { api, errorMessage } from '../api/client';
+import { onMounted, reactive, ref } from 'vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import { Plus, Edit, Check, Close, Calendar } from '@element-plus/icons-vue';
+import { adminApi, errorMessage } from '../api/service';
+import { formatDateTimeShort } from '../utils/formatters';
 import PagePager from './PagePager.vue';
+
 interface Activity {
   id: number;
   title: string;
@@ -13,6 +17,7 @@ interface Activity {
   sourceType: 'demo' | 'manual';
   status: 'active' | 'disabled';
 }
+
 interface Review {
   id: number;
   rating: number;
@@ -22,280 +27,480 @@ interface Review {
   updatedAt: string;
   version: string;
 }
-const props = defineProps<{ villageId: number; disabled: boolean }>(),
-  activities = ref<Activity[]>([]),
-  reviews = ref<Review[]>([]),
-  editing = ref<number | null>(null),
-  showForm = ref(false),
-  loading = ref(false),
-  busy = ref(false),
-  error = ref(''),
-  notice = ref(''),
-  page = ref(1),
-  total = ref(0),
-  filter = ref('pending');
-const confirmation = ref<{ review: Review; status: 'approved' | 'rejected' } | null>(null);
-const fresh = () => ({
-    title: '',
-    description: '',
-    startDate: new Date().toISOString().slice(0, 10),
-    endDate: new Date().toISOString().slice(0, 10),
-    price: 0,
-    unit: '参考费用 / 人',
-    sourceType: 'manual' as 'manual' | 'demo',
-    status: 'active' as 'active' | 'disabled',
-  }),
-  form = reactive(fresh());
-const labels = { pending: '等待审核', approved: '已公开', rejected: '未通过', withdrawn: '已撤回' };
+
+const props = defineProps<{ villageId: number; disabled: boolean }>();
+
+const activities = ref<Activity[]>([]);
+const reviews = ref<Review[]>([]);
+const loading = ref(false);
+const busy = ref(false);
+const page = ref(1);
+const total = ref(0);
+const filter = ref('pending');
+
+const drawerVisible = ref(false);
+const editingId = ref<number | null>(null);
+
+const freshForm = () => ({
+  title: '',
+  description: '',
+  startDate: new Date().toISOString().slice(0, 10),
+  endDate: new Date().toISOString().slice(0, 10),
+  price: 0,
+  unit: '元 / 人',
+  sourceType: 'manual' as 'manual' | 'demo',
+  status: 'active' as 'active' | 'disabled',
+});
+
+const form = reactive(freshForm());
+
+const reviewStatusMeta: Record<
+  Review['status'],
+  { label: string; type: 'warning' | 'success' | 'danger' | 'info' }
+> = {
+  pending: { label: '待审核', type: 'warning' },
+  approved: { label: '已公开', type: 'success' },
+  rejected: { label: '已驳回', type: 'danger' },
+  withdrawn: { label: '已撤回', type: 'info' },
+};
+
 async function load() {
-  confirmation.value = null;
   loading.value = true;
-  error.value = '';
   try {
-    const [a, r] = await Promise.all([
-      api<{ items: Activity[] }>(`/admin/villages/${props.villageId}/activities`),
-      api<{ items: Review[]; total: number }>(
-        `/admin/villages/${props.villageId}/reviews?page=${page.value}&pageSize=10${filter.value ? '&status=' + filter.value : ''}`,
+    const [actRes, revRes] = await Promise.all([
+      adminApi<{ items: Activity[] }>(`/admin/villages/${props.villageId}/activities`),
+      adminApi<{ items: Review[]; total: number }>(
+        `/admin/villages/${props.villageId}/reviews?page=${page.value}&pageSize=10${filter.value ? `&status=${filter.value}` : ''}`,
       ),
     ]);
-    activities.value = a.items;
-    reviews.value = r.items;
-    total.value = r.total;
+    activities.value = actRes.items;
+    reviews.value = revRes.items;
+    total.value = revRes.total;
   } catch (e) {
-    error.value = errorMessage(e);
+    ElMessage.error(errorMessage(e));
   } finally {
     loading.value = false;
   }
 }
-function edit(a?: Activity) {
-  editing.value = a?.id ?? null;
+
+function openActivityDrawer(item?: Activity) {
+  editingId.value = item?.id ?? null;
   Object.assign(
     form,
-    a
+    item
       ? {
-          title: a.title,
-          description: a.description,
-          startDate: a.startDate,
-          endDate: a.endDate,
-          price: a.price,
-          unit: a.unit,
-          sourceType: a.sourceType,
-          status: a.status,
+          title: item.title,
+          description: item.description,
+          startDate: item.startDate,
+          endDate: item.endDate,
+          price: item.price,
+          unit: item.unit,
+          sourceType: item.sourceType,
+          status: item.status,
         }
-      : fresh(),
+      : freshForm(),
   );
-  showForm.value = true;
-  notice.value = '';
+  drawerVisible.value = true;
 }
-async function save() {
+
+async function saveActivity() {
+  if (!form.title.trim()) {
+    ElMessage.warning('请填写活动标题');
+    return;
+  }
+  if (form.endDate < form.startDate) {
+    ElMessage.warning('结束日期不能早于开始日期');
+    return;
+  }
   busy.value = true;
-  error.value = '';
-  notice.value = '';
   try {
-    await api(
-      `/admin/villages/${props.villageId}/activities${editing.value === null ? '' : '/' + editing.value}`,
-      editing.value === null ? 'POST' : 'PUT',
+    await adminApi(
+      `/admin/villages/${props.villageId}/activities${editingId.value === null ? '' : `/${editingId.value}`}`,
+      editingId.value === null ? 'POST' : 'PUT',
       { ...form },
     );
-    notice.value = '活动已保存';
-    showForm.value = false;
+    drawerVisible.value = false;
+    ElMessage.success(editingId.value === null ? '乡野活动已新增' : '乡野活动已更新');
     await load();
   } catch (e) {
-    error.value = errorMessage(e);
+    ElMessage.error(errorMessage(e));
   } finally {
     busy.value = false;
   }
 }
-async function moderate(r: Review, status: 'approved' | 'rejected') {
-  confirmation.value = null;
-  busy.value = true;
-  error.value = '';
-  notice.value = '';
+
+async function moderateReview(review: Review, status: 'approved' | 'rejected') {
   try {
-    await api(`/admin/villages/${props.villageId}/reviews/${r.id}`, 'PUT', {
+    await ElMessageBox.confirm(
+      status === 'approved'
+        ? `确认审核通过「${review.nickname}」的评价并向游客公开展示？`
+        : `确认驳回「${review.nickname}」的评价？驳回后将不对外公开。`,
+      status === 'approved' ? '通过评价' : '驳回评价',
+      {
+        confirmButtonText: status === 'approved' ? '确认通过' : '确认驳回',
+        cancelButtonText: '取消',
+        type: status === 'approved' ? 'success' : 'warning',
+      },
+    );
+  } catch {
+    return;
+  }
+
+  busy.value = true;
+  try {
+    await adminApi(`/admin/villages/${props.villageId}/reviews/${review.id}`, 'PUT', {
       status,
-      version: r.version,
+      version: review.version,
     });
-    notice.value = '审核结果已保存';
+    ElMessage.success(status === 'approved' ? '评价已通过并公开' : '评价已驳回');
     await load();
   } catch (e) {
-    error.value = errorMessage(e);
+    ElMessage.error(errorMessage(e));
   } finally {
     busy.value = false;
   }
 }
+
 onMounted(load);
 </script>
+
 <template>
-  <div class="page-heading">
-    <div>
-      <h2>乡野活动</h2>
-      <p class="muted">资料展示，不提供报名、预订或支付</p>
-    </div>
-    <button class="primary" :disabled="busy || disabled" @click="edit()">新增活动</button>
-  </div>
-  <p v-if="loading" class="muted">正在加载…</p>
-  <p v-if="notice" class="notice success" role="status">{{ notice }}</p>
-  <p v-if="error" class="notice error" role="alert">
-    {{ error }} <button @click="load">重新加载</button>
-  </p>
-  <p v-if="disabled" class="notice">乡村已停用，活动只读；历史评价仍可审核。</p>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>活动</th>
-          <th>日期</th>
-          <th>参考价格</th>
-          <th>来源／状态</th>
-          <th>操作</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="a in activities" :key="a.id">
-          <td>{{ a.title }}</td>
-          <td>{{ a.startDate }} ～ {{ a.endDate }}</td>
-          <td>¥{{ a.price }} · {{ a.unit }}</td>
-          <td>
-            {{ a.sourceType === 'demo' ? '演示' : '人工' }} ·
-            {{ a.status === 'active' ? '启用' : '停用' }}
-          </td>
-          <td><button :disabled="busy || disabled" @click="edit(a)">编辑</button></td>
-        </tr>
-        <tr v-if="!loading && !activities.length">
-          <td colspan="5">暂无活动</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-  <form v-if="showForm" class="panel" @submit.prevent="save">
-    <h3>{{ editing === null ? '新增活动' : '编辑活动' }}</h3>
-    <fieldset :disabled="busy || disabled">
-      <div class="form-grid">
-        <label>标题<input v-model="form.title" required maxlength="100" /></label
-        ><label>开始日期<input v-model="form.startDate" type="date" required /></label
-        ><label
-          >结束日期<input
-            v-model="form.endDate"
-            type="date"
-            :min="form.startDate"
-            required /></label
-        ><label
-          >参考价格（元）<input
-            v-model.number="form.price"
-            type="number"
-            min="0"
-            max="9999999.99"
-            step="0.01"
-            required /></label
-        ><label>费用单位<input v-model="form.unit" required maxlength="100" /></label
-        ><label
-          >来源<select v-model="form.sourceType">
-            <option value="manual">人工维护</option>
-            <option value="demo">虚构演示</option>
-          </select></label
-        ><label
-          >状态<select v-model="form.status">
-            <option value="active">启用</option>
-            <option value="disabled">停用</option>
-          </select></label
-        ><label class="span-all"
-          >说明<textarea v-model="form.description" rows="4" maxlength="5000" />
-        </label>
+  <div class="community-stack">
+    <!-- Section 1: Rural Activities -->
+    <section class="community-block">
+      <div class="block-head">
+        <div>
+          <h3>乡野特色活动</h3>
+          <p>发布节庆农事、研学体验与自然徒步等活动排期信息，供游客出行规划参考。</p>
+        </div>
+        <el-button
+          type="primary"
+          :icon="Plus"
+          :disabled="disabled || busy"
+          @click="openActivityDrawer()"
+        >
+          新增活动
+        </el-button>
       </div>
-      <div class="form-actions">
-        <button class="primary">保存活动</button
-        ><button type="button" @click="showForm = false">取消</button>
+
+      <el-alert
+        v-if="disabled"
+        title="当前乡村处于停用状态，乡野活动暂为只读；历史游客评价仍可继续审核。"
+        type="info"
+        show-icon
+        :closable="false"
+        class="mb-14"
+      />
+
+      <el-table v-loading="loading" :data="activities" style="width: 100%" empty-text="暂未配置乡野活动">
+        <el-table-column label="活动名称与介绍" min-width="260">
+          <template #default="{ row }">
+            <div class="act-info">
+              <strong>{{ row.title }}</strong>
+              <span>{{ row.description || '暂未补充活动详情' }}</span>
+            </div>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="活动档期" width="210">
+          <template #default="{ row }">
+            <span class="act-date tabular-nums">
+              <el-icon><Calendar /></el-icon>
+              {{ row.startDate }} 至 {{ row.endDate }}
+            </span>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="参考费用" width="145" align="right">
+          <template #default="{ row }">
+            <span class="tabular-nums font-medium">
+              {{ row.price === 0 ? '免费体验' : `¥ ${row.price} ${row.unit}` }}
+            </span>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="状态" width="100" align="center">
+          <template #default="{ row }">
+            <el-tag :type="row.status === 'active' ? 'success' : 'info'" effect="light" round>
+              {{ row.status === 'active' ? '已启用' : '已停用' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="操作" width="90" align="right">
+          <template #default="{ row }">
+            <el-button
+              type="primary"
+              link
+              :icon="Edit"
+              :disabled="disabled || busy"
+              @click="openActivityDrawer(row)"
+            >
+              编辑
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </section>
+
+    <el-divider />
+
+    <!-- Section 2: Visitor Review Moderation -->
+    <section class="community-block">
+      <div class="block-head">
+        <div>
+          <h3>游客评价审核</h3>
+          <p>审核游客提交的游览反馈；通过后将在游客端展示，已撤回评价无需操作。</p>
+        </div>
+        <el-radio-group
+          v-model="filter"
+          size="default"
+          :disabled="busy"
+          @change="
+            page = 1;
+            load();
+          "
+        >
+          <el-radio-button value="pending">待审核</el-radio-button>
+          <el-radio-button value="approved">已公开</el-radio-button>
+          <el-radio-button value="rejected">已驳回</el-radio-button>
+          <el-radio-button value="withdrawn">已撤回</el-radio-button>
+          <el-radio-button value="">全部</el-radio-button>
+        </el-radio-group>
       </div>
-    </fieldset>
-  </form>
-  <div class="page-heading review-heading">
-    <div>
-      <h2>游客评价审核</h2>
-      <p class="muted">
-        评价审核不自动修改旅游资源八项评分。游客修改后需重新审核，已撤回评价不可审核。
-      </p>
-    </div>
-    <label
-      >状态<select
-        v-model="filter"
-        :disabled="busy"
+
+      <div v-loading="loading" class="review-list">
+        <article v-for="r in reviews" :key="r.id" class="review-item">
+          <div class="review-item__head">
+            <div class="review-item__user">
+              <strong>{{ r.nickname }}</strong>
+              <el-rate :model-value="r.rating" disabled show-score text-color="#c58a1c" />
+            </div>
+            <div class="review-item__right">
+              <span class="review-time tabular-nums">{{ formatDateTimeShort(r.updatedAt) }}</span>
+              <el-tag :type="reviewStatusMeta[r.status].type" effect="light" round>
+                {{ reviewStatusMeta[r.status].label }}
+              </el-tag>
+            </div>
+          </div>
+
+          <p class="review-item__body">{{ r.content }}</p>
+
+          <div v-if="r.status !== 'withdrawn'" class="review-item__actions">
+            <el-button
+              type="primary"
+              size="small"
+              :icon="Check"
+              :disabled="busy || r.status === 'approved'"
+              @click="moderateReview(r, 'approved')"
+            >
+              通过并公开
+            </el-button>
+            <el-button
+              type="danger"
+              plain
+              size="small"
+              :icon="Close"
+              :disabled="busy || r.status === 'rejected'"
+              @click="moderateReview(r, 'rejected')"
+            >
+              驳回
+            </el-button>
+          </div>
+        </article>
+
+        <el-empty v-if="!loading && !reviews.length" description="当前筛选状态下暂无游客评价" :image-size="80" />
+      </div>
+
+      <PagePager
+        :page="page"
+        :page-size="10"
+        :total="total"
+        :busy="loading || busy"
         @change="
-          page = 1;
+          page = $event;
           load();
         "
-      >
-        <option value="pending">待审核</option>
-        <option value="approved">已公开</option>
-        <option value="rejected">未通过</option>
-        <option value="withdrawn">已撤回</option>
-        <option value="">全部</option>
-      </select></label
+      />
+    </section>
+
+    <!-- Slide-out Activity Drawer -->
+    <el-drawer
+      v-model="drawerVisible"
+      :title="editingId === null ? '新增乡野活动' : '编辑乡野活动'"
+      size="480px"
+      destroy-on-close
     >
-  </div>
-  <div v-for="r in reviews" :key="r.id" class="review-card">
-    <div class="page-heading">
-      <strong>{{ r.nickname }} · {{ r.rating }} / 5</strong
-      ><span class="badge">{{ labels[r.status] }}</span>
-    </div>
-    <p class="review-copy">{{ r.content }}</p>
-    <p class="muted">更新：{{ r.updatedAt.replace('T', ' ').slice(0, 19) }} · #{{ r.id }}</p>
-    <div v-if="r.status !== 'withdrawn'" class="form-actions">
-      <button
-        class="primary"
-        :disabled="busy || r.status === 'approved'"
-        @click="confirmation = { review: r, status: 'approved' }"
-      >
-        审核通过</button
-      ><button
-        :disabled="busy || r.status === 'rejected'"
-        @click="confirmation = { review: r, status: 'rejected' }"
-      >
-        拒绝公开
-      </button>
-    </div>
-  </div>
-  <p v-if="!loading && !reviews.length" class="muted">此状态下暂无评价</p>
-  <PagePager
-    :page="page"
-    :page-size="10"
-    :total="total"
-    :busy="loading || busy"
-    @change="
-      page = $event;
-      load();
-    "
-  />
-  <div v-if="confirmation" role="alertdialog" aria-label="确认评价审核" class="notice">
-    <p>
-      确认{{ confirmation.status === 'approved' ? '公开' : '拒绝' }}
-      {{ confirmation.review.nickname }} 的评价？审核操作会写入审计记录。
-    </p>
-    <p class="review-copy">{{ confirmation.review.content }}</p>
-    <div class="form-actions">
-      <button
-        class="primary"
-        :disabled="busy"
-        @click="moderate(confirmation.review, confirmation.status)"
-      >
-        确认审核</button
-      ><button :disabled="busy" @click="confirmation = null">取消审核</button>
-    </div>
+      <el-form label-position="top">
+        <el-form-item label="活动标题" required>
+          <el-input v-model="form.title" placeholder="例如：高山白茶手工炒制体验日" maxlength="100" />
+        </el-form-item>
+
+        <div class="drawer-grid-2">
+          <el-form-item label="开始日期" required>
+            <el-date-picker
+              v-model="form.startDate"
+              type="date"
+              value-format="YYYY-MM-DD"
+              style="width: 100%"
+            />
+          </el-form-item>
+          <el-form-item label="结束日期" required>
+            <el-date-picker
+              v-model="form.endDate"
+              type="date"
+              value-format="YYYY-MM-DD"
+              style="width: 100%"
+            />
+          </el-form-item>
+          <el-form-item label="参考费用（元）" required>
+            <el-input-number v-model="form.price" :min="0" :max="99999" :precision="2" style="width: 100%" />
+          </el-form-item>
+          <el-form-item label="计价单位" required>
+            <el-input v-model="form.unit" placeholder="例如：元 / 人" maxlength="60" />
+          </el-form-item>
+          <el-form-item label="资料来源">
+            <el-select v-model="form.sourceType" style="width: 100%">
+              <el-option label="人工核采" value="manual" />
+              <el-option label="演示样本" value="demo" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="活动状态">
+            <el-select v-model="form.status" style="width: 100%">
+              <el-option label="已启用" value="active" />
+              <el-option label="已停用" value="disabled" />
+            </el-select>
+          </el-form-item>
+        </div>
+
+        <el-form-item label="活动说明">
+          <el-input
+            v-model="form.description"
+            type="textarea"
+            :rows="5"
+            placeholder="描述活动流程、适宜人群与注意事项"
+            maxlength="2000"
+            show-word-limit
+          />
+        </el-form-item>
+      </el-form>
+
+      <template #footer>
+        <el-button @click="drawerVisible = false">取消</el-button>
+        <el-button type="primary" :loading="busy" @click="saveActivity">保存活动</el-button>
+      </template>
+    </el-drawer>
   </div>
 </template>
+
 <style scoped>
-.review-heading {
-  margin-top: 36px;
+.community-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
-.review-card {
-  border: 1px solid #e1e7dc;
-  border-radius: 12px;
-  padding: 20px;
+
+.block-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
   margin-bottom: 16px;
 }
-.review-copy {
+
+.block-head h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.block-head p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--eco-text-muted);
+}
+
+.mb-14 {
+  margin-bottom: 14px;
+}
+
+.act-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.act-info strong {
+  color: var(--eco-text-primary);
+}
+
+.act-info span {
+  font-size: 12.5px;
+  color: var(--eco-text-muted);
+}
+
+.act-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--eco-text-secondary);
+}
+
+.font-medium {
+  font-weight: 500;
+}
+
+.review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.review-item {
+  padding: 16px 18px;
+  border: 1px solid var(--eco-border);
+  border-radius: 12px;
+  background: #fbfdfb;
+}
+
+.review-item__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.review-item__user,
+.review-item__right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.review-time {
+  font-size: 12px;
+  color: var(--eco-text-muted);
+}
+
+.review-item__body {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--eco-text-primary);
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  line-height: 1.8;
+}
+
+.review-item__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.drawer-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 12px;
 }
 </style>

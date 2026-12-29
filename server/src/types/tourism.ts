@@ -66,6 +66,8 @@ export interface Village {
   tagIds: number[];
   coordinates: { longitude: number; latitude: number } | null;
   averageCost: number | null;
+  /** True when legacy NOT NULL score columns contain only the unreviewed zero placeholder. */
+  resourceScorePending?: boolean;
   tourismScore: number;
   transportScore: number;
   accommodationScore: number;
@@ -100,6 +102,18 @@ export interface Recommendation {
   matchedTags: string[];
   reasons: string[];
   distanceKm: number | null;
+  ecoExperienceMatch?: {
+    matchedInterests: string[];
+    experienceTypes: Array<{
+      id: string;
+      name: string;
+      resourceName: string;
+      evidenceStatus: 'verified' | 'demo';
+    }>;
+    isDemo: boolean;
+    evidenceStatus: 'verified' | 'demo';
+    reason: string;
+  };
   scoreSources: {
     village: { sourceType: EnvironmentScore['sourceType']; updatedAt: string };
     environment: {
@@ -127,6 +141,12 @@ export interface RecommendationResponse {
     returnedCount: number;
     limit: number;
     runId: number | null;
+    ecoPreferenceRerank?: {
+      ruleVersion: string;
+      applied: boolean;
+      maximumPositionBoost: number;
+      affectedVillageCount: number;
+    };
   };
 }
 export interface RecommendationInput {

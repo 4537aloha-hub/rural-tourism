@@ -24,14 +24,14 @@ import type { MetricEvidence } from '../types/tourism';
 
 const fixture = () => structuredClone(DEMO_VILLAGES[0]!);
 test('0、100有效，NULL、数字字符串、NaN、Infinity和越界值不变成0或有效评分', () => {
-	assert.equal(displayScore(0), '0.00');
-	assert.equal(displayScore(100), '100.00');
+	assert.equal(displayScore(0), '0.0');
+	assert.equal(displayScore(100), '100.0');
 	for (const value of [null, undefined, '0', NaN, Infinity, -1, 100.001]) {
 		assert.equal(validScore(value), null);
 		assert.equal(displayScore(value), '缺失');
 	}
-	assert.equal(displayScore(89.99985), '约90.00');
-	assert.equal(displayScore(0.00001), '约0.00');
+	assert.equal(displayScore(89.99985), '90.0');
+	assert.equal(displayScore(0.00001), '0.0');
 });
 
 test('临界显示舍入明确标约，保留后端等级及未舍入依据，前端不重判', () => {
@@ -62,7 +62,7 @@ test('临界显示舍入明确标约，保留后端等级及未舍入依据，�
 		notice: '测试',
 	};
 	const model = environmentView(village, record);
-	assert.equal(model.totalText, '约90.00 / 100');
+	assert.equal(model.totalText, '90.0 / 100');
 	assert.equal(model.level, '良好');
 	assert.equal(model.gradingValue, '89.99985');
 	assert.equal(model.levelExplanation, record.levelExplanation);
@@ -122,7 +122,8 @@ test('真实来源待核实在卡片、详情、推荐与对比中口径一致�
 	);
 	assert.equal(card.sourcePending, true);
 	assert.equal(detail.sourcePending, true);
-	assert.match(card.label, /来源待核实/);
+	assert.match(card.label, /^生态 \d+\.\d$/);
+	assert.doesNotMatch(card.label, /来源待核实/);
 	assert.equal(card.note, ECO_COPY.sourcePending);
 	assert.equal(detail.notice, card.note);
 	assert.equal(column.ecology.note, card.note);
@@ -202,7 +203,7 @@ test('历史0分可展示；未知日期、缺规则和不同版本均不生成�
 		record = village.environment;
 	record.totalScore = 0;
 	record.scores = { air: 0, water: 0, soil: 0, ecology: 0, garbage: 0, agriculture: 0 };
-	assert.equal(environmentView(village, record).totalText, '0.00 / 100');
+	assert.equal(environmentView(village, record).totalText, '0.0 / 100');
 	for (const change of [
 		{ recordDate: '2026-02-30' },
 		{ recordDate: '' },

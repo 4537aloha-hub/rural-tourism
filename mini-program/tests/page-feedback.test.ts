@@ -10,6 +10,7 @@ import { feedbackKind, withBusyAction, villageMapFeedback } from '../utils/pageF
 import { DEMO_VILLAGES } from '../mock/villages';
 import { defaultPreferences } from '../config/tourism';
 import { recommendDemo } from '../mock/recommendation';
+import { villageEcoCardPresentation } from '../utils/villageDetailPresentation';
 
 // 编译实际SFC并通过Vue内存渲染器验证交互；所有API均为桩，不访问MySQL或网络。
 function component(path: string, overrides: Record<string, unknown> = {}) {
@@ -103,6 +104,14 @@ function mount(component: Component, props: Record<string, unknown> = {}) {
 			target.text = text;
 			target.children = [];
 		},
+		insertStaticContent: (content, parent, anchor) => {
+			const target = node('#static', content.replace(/<[^>]*>/g, ''));
+			const index = anchor ? parent.children.indexOf(anchor) : -1;
+			if (index < 0) parent.children.push(target);
+			else parent.children.splice(index, 0, target);
+			target.parent = parent;
+			return [target, target];
+		},
 		patchProp: (target, key, _previous, value) => {
 			target.props[key] = value;
 		},
@@ -124,7 +133,7 @@ function mount(component: Component, props: Record<string, unknown> = {}) {
 		},
 	});
 	const app = renderer.createApp({ render: () => h(component, props) });
-	for (const tag of ['picker', 'swiper', 'swiper-item'])
+	for (const tag of ['picker', 'swiper', 'swiper-item', 'scroll-view'])
 		app.component(
 			tag,
 			defineComponent({
@@ -141,13 +150,47 @@ const text = (root: Node): string =>
 	`${root.type === '#comment' ? '' : root.text}${root.children.map(text).join('')}`;
 const find = (root: Node, predicate: (value: Node) => boolean): Node | undefined =>
 	predicate(root) ? root : root.children.map((child) => find(child, predicate)).find(Boolean);
-const nodes = (root: Node): Node[] => [root, ...root.children.flatMap(nodes)];
 const click = (target: Node) => (target.props.onClick as () => unknown)();
 async function flush() {
 	for (let index = 0; index < 8; index++) await Promise.resolve();
 	await nextTick();
 }
 const Feedback = component('../components/FeedbackState.vue');
+const DetailSectionHeader = defineComponent({
+	props: { title: String },
+	setup: (props, { slots }) => () => h('view', null, [props.title ?? '', ...(slots.action?.() ?? [])]),
+});
+const DetailListItem = defineComponent({
+	props: { title: String, value: String, description: String },
+	setup: (props, { slots }) => () =>
+		h('view', null, [props.title ?? '', props.description ?? '', props.value ?? '', ...(slots.trailing?.() ?? [])]),
+});
+const DetailButton = defineComponent({
+	props: { disabled: Boolean, loading: Boolean },
+	emits: ['click'],
+	setup: (props, { slots, emit, attrs }) => () =>
+		h('button', { ...attrs, disabled: props.disabled || props.loading, onClick: () => emit('click') }, [
+			...(slots.icon?.() ?? []),
+			...(slots.default?.() ?? []),
+		]),
+});
+const DetailFavoriteButton = defineComponent({
+	props: { saved: Boolean, disabled: Boolean, busy: Boolean },
+	setup: (props, { emit, attrs }) => () =>
+		h(
+			'button',
+			{
+				...attrs,
+				'aria-label': props.saved ? '取消收藏' : '收藏乡村',
+				'aria-pressed': props.saved,
+				disabled: props.disabled || props.busy,
+				onClick: () => !props.disabled && !props.busy && emit('toggle'),
+			},
+		),
+});
+const DetailBottomActionBar = defineComponent({
+	setup: (_props, { slots }) => () => h('view', null, slots.primary?.()),
+});
 
 test('加载优先于错误、错误优先于空；成功隐藏反馈，合法0分不是空状态条件', () => {
 	assert.equal(feedbackKind(true, '超时', true), 'loading');
@@ -177,7 +220,7 @@ test('实际反馈组件在骨架、网络错误、空数据和成功之间切�
 		assert.ok(find(ui.root, (n) => n.props['aria-hidden'] === 'true'));
 		props.loading = false;
 		await nextTick();
-		assert.match(text(ui.root), /连接服务超时/);
+		assert.match(text(ui.root), /暂时无法加载，请稍后重试/);
 		assert.doesNotMatch(text(ui.root), /尚无行程/);
 		click(find(ui.root, (n) => n.type === 'button')!);
 		assert.equal(actions, 1);
@@ -274,11 +317,18 @@ test('地图生态反馈沿用评分守卫：演示标识、NULL、不足和合�
 		village.environment.scores,
 	) as (keyof typeof village.environment.scores)[])
 		village.environment.scores[key] = 0;
-	assert.match(villageMapFeedback(village).label, /0\.00/);
+	assert.match(villageMapFeedback(village).label, /0\.0/);
 });
 
 test('实际详情页先显示村情，补充推荐失败可重试且不重复登记浏览', async () => {
 	const village = structuredClone(DEMO_VILLAGES[0]!);
+	village.scenicSpots = [];
+	village.homestays = [];
+	village.foods = [];
+	village.tagIds = [];
+	village.season = '';
+	village.openingHours = '';
+	village.subtitle = '';
 	let onLoad!: (query: { id: string }) => void,
 		finishVisit!: () => void,
 		rejectRecommendation!: (error: Error) => void;
@@ -312,6 +362,11 @@ test('实际详情页先显示村情，补充推荐失败可重试且不重复�
 			},
 		},
 		'../../components/FeedbackState.vue': Feedback,
+		'../../components/design-system/RuiSectionHeader.vue': DetailSectionHeader,
+		'../../components/design-system/RuiListItem.vue': DetailListItem,
+		'../../components/design-system/RuiButton.vue': DetailButton,
+		'../../components/design-system/RuiFavoriteButton.vue': DetailFavoriteButton,
+		'../../components/design-system/RuiBottomActionBar.vue': DetailBottomActionBar,
 		'../../stores/session': { useSessionStore: () => session },
 		'../../stores/comparison': {
 			useComparisonStore: () => ({ entries: [], toggle: () => '' }),
@@ -325,6 +380,7 @@ test('实际详情页先显示村情，补充推荐失败可重试且不重复�
 		'../../api/tourism': {
 			tourismApi: {
 				village: async () => village,
+				ecoThemeTours: async () => null,
 				recommendPreview: async () => {
 					recommendations++;
 					if (recommendations === 1)
@@ -341,16 +397,17 @@ test('实际详情页先显示村情，补充推荐失败可重试且不重复�
 		onLoad({ id: String(village.id) });
 		await flush();
 		assert.match(text(ui.root), new RegExp(village.name));
+		assert.match(text(ui.root), /规划我的行程/);
+		assert.match(text(ui.root), new RegExp(`关于${village.name}`));
+		assert.match(text(ui.root), /智能推荐参考/);
 		assert.equal(visits, 1);
 		assert.equal(recommendations, 0);
 		finishVisit();
 		await flush();
 		assert.equal(recommendations, 1);
-		const more = find(ui.root, (n) => n.type === 'button' && text(n).includes('更多乡村信息'))!;
-		click(more);
 		rejectRecommendation(new Error('连接服务超时，请重试'));
 		await flush();
-		assert.match(text(ui.root), /连接服务超时/);
+		assert.match(text(ui.root), /暂时无法加载，请稍后重试/);
 		assert.match(text(ui.root), new RegExp(village.name));
 		const retry = find(
 			ui.root,
@@ -362,28 +419,129 @@ test('实际详情页先显示村情，补充推荐失败可重试且不重复�
 		assert.equal(recommendations, 2);
 		assert.equal(visits, 1);
 		assert.doesNotMatch(text(ui.root), /连接服务超时/);
-		const heartImages = () =>
-			nodes(ui.root).filter((n) =>
-				String(n.props.src ?? '').includes('/static/recommend/heart'),
-			);
-		assert.equal(heartImages().length, 2);
-		const topHeart = find(ui.root, (n) => n.props['aria-label'] === '收藏乡村')!;
-		click(topHeart);
+		const bottomSave = find(
+			ui.root,
+			(n) => n.type === 'button' && text(n).trim() === '收藏',
+		)!;
+		click(bottomSave);
 		await flush();
 		assert.deepEqual(session.favoriteIds, [village.id]);
-		assert.ok(heartImages().every((n) => String(n.props.src).includes('heart-active')));
-		const bottomHeart = find(
+		const bottomSaved = find(
 			ui.root,
-			(n) => n.type === 'button' && text(n).includes('已收藏 · 点击取消'),
+			(n) => n.type === 'button' && text(n).trim() === '已收藏',
 		)!;
-		click(bottomHeart);
+		click(bottomSaved);
 		await flush();
 		assert.deepEqual(session.favoriteIds, []);
-		assert.ok(heartImages().every((n) => String(n.props.src).endsWith('/heart.png')));
 	} finally {
 		ui.close();
 		host.uni = previous;
 	}
+});
+
+test('详情空数据将出游入口合并为紧凑状态列表，资源不再另起空状态', () => {
+	const village = structuredClone(DEMO_VILLAGES[0]!);
+	village.tagIds = [];
+	village.season = '';
+	village.openingHours = '';
+	const modules = [
+		{
+			ui: mount(component('../components/EcoExperienceRecommendations.vue'), {
+				result: null,
+				loading: false,
+				error: '',
+			}),
+			title: /推荐体验/,
+			status: /暂无推荐体验/,
+		},
+		{
+			ui: mount(component('../components/EcoThemeTours.vue'), { result: null }),
+			title: /生态主题游览/,
+			status: /暂无主题游览建议/,
+		},
+		{
+			ui: mount(component('../components/VillageQuickInfo.vue'), { village }),
+			title: /实用出行贴士|^$/,
+			status: /暂无可展示的出游信息|^$/,
+		},
+	];
+	try {
+		for (const { ui, title, status } of modules) {
+			assert.match(text(ui.root), title);
+			assert.match(text(ui.root), status);
+		}
+	} finally {
+		for (const { ui } of modules) ui.close();
+	}
+	const emptyRail = mount(component('../components/VillageResourceRail.vue'), { items: [] });
+	try {
+		assert.equal(text(emptyRail.root), '');
+	} finally {
+		emptyRail.close();
+	}
+});
+
+test('首页乡村卡片收藏图标使用深色底托并区分收藏状态', () => {
+	const village = structuredClone(DEMO_VILLAGES[0]!);
+	for (const [saved, suffix] of [
+		[false, '/static/discovery/heart.png'],
+		[true, '/static/discovery/heart-active.png'],
+	] as const) {
+		const ui = mount(component('../components/DiscoveryVillageCard.vue'), {
+			village,
+		saved,
+		busy: false,
+		});
+		try {
+			const favorite = find(ui.root, (n) =>
+				String(n.props.class ?? '').includes('discovery-favorite'),
+			)!;
+			const icon = find(favorite, (n) => n.type === 'image')!;
+			assert.equal(icon.props.src, suffix);
+			assert.equal(favorite.props['aria-pressed'], saved);
+		} finally {
+			ui.close();
+		}
+	}
+	const source = readFileSync(new URL('../components/DiscoveryVillageCard.vue', import.meta.url), 'utf8');
+	assert.match(source, /\.discovery-favorite\s*\{[^}]*background: rgba\(/s);
+});
+
+test('详情页按沉浸式头图与游客主线重构，保留底部安全区与资源入口', () => {
+	const detail = readFileSync(new URL('../pages-sub/village/detail.vue', import.meta.url), 'utf8');
+	const rail = readFileSync(new URL('../components/VillageResourceRail.vue', import.meta.url), 'utf8');
+	assert.match(detail, /\.hero-gallery\s*\{[^}]*height:\s*460rpx/s);
+	assert.match(detail, /:show-placeholder-text="false"/);
+	assert.match(detail, /class="sticky-bar"/);
+	assert.match(detail, /class="sticky-bar-spacer"/);
+	assert.match(detail, /DetailLineIcon/);
+	assert.match(detail, /公开资料出处/);
+	assert.match(detail, /生态评价/);
+	assert.match(detail, /资料收录中/);
+	assert.match(detail, /--capsule-right-gap/);
+	assert.match(detail, /system\.statusBarHeight/);
+	assert.match(rail, /<RuiListItem[\s\S]*?@click="emit\('viewAll'\)"/);
+});
+
+test('详情生态概览完整时预览三个指标，部分缺失时保留可用分项，全空时没有进度条', () => {
+	const village = structuredClone(DEMO_VILLAGES[0]!);
+	let view = villageEcoCardPresentation(village);
+	assert.equal(view.status, 'complete');
+	assert.equal(view.metrics.length, 3);
+	assert.notEqual(view.score, null);
+	village.environment.totalScore = null;
+	village.environment.status = 'insufficient-data';
+	village.environment.scores.air = null;
+	view = villageEcoCardPresentation(village);
+	assert.equal(view.status, 'partial');
+	assert.equal(view.score, null);
+	assert.equal(view.metrics.length, 3);
+	for (const key of Object.keys(village.environment.scores) as (keyof typeof village.environment.scores)[])
+		village.environment.scores[key] = null;
+	view = villageEcoCardPresentation(village);
+	assert.equal(view.status, 'empty');
+	assert.equal(view.metrics.length, 0);
+	assert.match(view.note, /尚未收录/);
 });
 
 test('实际行程页连续点击只生成一次，处理完成恢复按钮，未触发保存', async () => {
@@ -425,6 +583,9 @@ test('实际行程页连续点击只生成一次，处理完成恢复按钮，�
 	});
 	const ui = mount(page);
 	try {
+		const budgetInput = find(ui.root, (n) => n.type === 'input')!;
+		(budgetInput.props['onUpdate:modelValue'] as (value: string) => void)('1200');
+		await flush();
 		const button = find(
 			ui.root,
 			(n) => n.type === 'button' && text(n).includes('生成参考行程'),
@@ -509,8 +670,8 @@ test('实际行程删除确认防重复，取消不删除，失败保留快照�
 		await flush();
 		assert.equal(deletes, 1);
 		assert.equal(navigations, 0);
-		assert.match(text(ui.root), /留下一段乡野时光/);
-		assert.match(text(ui.root), /删除超时/);
+		assert.match(text(ui.root), /删除此行程/);
+		assert.match(text(ui.root), /暂时无法加载，请稍后重试/);
 		assert.equal(button.props.disabled, false);
 	} finally {
 		ui.close();

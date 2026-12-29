@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import DemoNotice from '../../components/DemoNotice.vue';
-import DataProvenance from '../../components/DataProvenance.vue';
+import DataProvenance from '../components/DataProvenance.vue';
 import FeedbackState from '../../components/FeedbackState.vue';
 import { travelApi } from '../../api/travel';
 import { openVillage } from '../../utils/navigation';
@@ -10,6 +10,16 @@ import type { Activity } from '../../types/travel';
 const activity = ref<Activity | null>(null),
 	loading = ref(true),
 	error = ref('');
+const priceDisplay = computed(() =>
+	activity.value?.sourceType === 'demo' || activity.value?.provenance?.kind === 'demo'
+		? '演示数据'
+		: '以现场为准',
+);
+const dateDisplay = computed(() =>
+	activity.value?.sourceType === 'demo' || activity.value?.provenance?.kind === 'demo'
+		? '演示活动时间'
+		: '具体时间以现场安排为准',
+);
 let id = 0;
 async function load() {
 	loading.value = true;
@@ -37,12 +47,9 @@ onLoad((q) => {
 				activity.sourceType === 'demo' ? '虚构演示活动' : '人工维护活动资料'
 			}}</text
 			><view class="panel"
-				><text class="section-title">¥{{ activity.price }} · {{ activity.unit }}</text
-				><text class="copy">日期：{{ activity.startDate }} 至 {{ activity.endDate }}</text
-				><text class="copy">{{ activity.description }}</text
-				><text class="muted"
-					>请向主办方核实时间、开放和费用。本页面不提供报名或预订。</text
-				></view
+				><text class="section-title">{{ priceDisplay }}</text
+				><text class="copy">{{ dateDisplay }}</text
+				><text class="copy">{{ activity.description }}</text></view
 			><DataProvenance
 				:value="activity.provenance"
 				:source-type="activity.sourceType"

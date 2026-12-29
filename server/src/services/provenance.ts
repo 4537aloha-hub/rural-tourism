@@ -115,6 +115,15 @@ export function publicProvenance(row: Record<string, unknown>): PublicProvenance
   const approved = review.status === 'approved';
   return {
     ...parsed.data,
+    fieldEvidence: changed
+      ? parsed.data.fieldEvidence?.map((evidence) => ({
+          ...evidence,
+          verificationStatus: 'unverified' as const,
+          verifiedOn: null,
+          reviewStatus: 'pending' as const,
+          reviewedOn: null,
+        }))
+      : parsed.data.fieldEvidence,
     reviewStatus: review.status,
     verifiedOn: real
       ? approved

@@ -1,5 +1,5 @@
 import type { Pool, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
-import { rows, type Executor } from '../config/database.js';
+import { rows, transaction, type Executor } from '../config/database.js';
 import type {
   EnvironmentKey,
   RecommendationCandidate,
@@ -11,23 +11,30 @@ import { isoDate } from './tourism.js';
 import { environmentSourceFilter, environmentTotal } from './evaluation.js';
 import { resourceScoresPending } from '../config/evaluation.js';
 import { nullableNumber, villageCoordinates } from '../utils/villageData.js';
+import { visibleVillagePredicate } from './villageVisibility.js';
 
 const decode = <T>(value: unknown): T =>
   typeof value === 'string' ? (JSON.parse(value) as T) : (value as T);
 export class RecommendationRepository {
-  constructor(private pool: Pool) {}
+  constructor(
+    private pool: Pool,
+    private includeDemoData = true,
+  ) {}
   async detail(userId: number, id: number) {
     const run = (
       await rows<RowDataPacket>(
         this.pool,
-        'SELECT * FROM recommendation_runs WHERE id=? AND user_id=?',
+        "SELECT * FROM recommendation_runs WHERE id=? AND user_id=? AND status='active' AND deleted_at IS NULL",
         [id, userId],
       )
     )[0];
     if (!run) throw notFound();
     const results = await rows<RowDataPacket>(
       this.pool,
-      'SELECT result_snapshot,village_snapshot FROM recommendations WHERE run_id=? ORDER BY rank_position',
+      `SELECT r.result_snapshot,r.village_snapshot FROM recommendations r
+       JOIN villages v ON v.id=r.village_id
+       WHERE r.run_id=?${this.includeDemoData ? '' : ` AND ${visibleVillagePredicate('v')}`}
+       ORDER BY r.rank_position`,
       [id],
     );
     return {
@@ -43,7 +50,10 @@ export class RecommendationRepository {
   }
   async candidates(db: Executor, villageIds?: number[]): Promise<RecommendationCandidate[]> {
     if (villageIds?.length === 0) return [];
-    const filter = villageIds ? ` AND v.id IN (${villageIds.map(() => '?').join(',')})` : '';
+    const filter = [
+      this.includeDemoData ? '' : ' AND ' + visibleVillagePredicate('v'),
+      villageIds ? ' AND v.id IN (' + villageIds.map(() => '?').join(',') + ')' : '',
+    ].join('');
     const selected = await rows<RowDataPacket>(
       db,
       `SELECT v.id,v.longitude,v.latitude,v.average_cost,v.tourism_score,v.transport_score,v.accommodation_score,v.source_type,v.updated_at,
@@ -137,19 +147,27 @@ export class RecommendationRepository {
     const count = (
       await rows<RowDataPacket>(
         db,
-        'SELECT COUNT(*) AS total FROM recommendation_runs WHERE user_id=?',
+        `SELECT COUNT(*) AS total FROM recommendation_runs run WHERE run.user_id=? AND run.status='active' AND run.deleted_at IS NULL${
+          this.includeDemoData
+            ? ''
+            : ` AND EXISTS (SELECT 1 FROM recommendations r JOIN villages v ON v.id=r.village_id WHERE r.run_id=run.id AND ${visibleVillagePredicate('v')})`
+        }`,
         [userId],
       )
     )[0]!.total;
     const runs = await rows<RowDataPacket>(
       db,
-      'SELECT id,input_snapshot,meta_snapshot,created_at FROM recommendation_runs WHERE user_id=? ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?',
+      `SELECT run.id,run.input_snapshot,run.meta_snapshot,run.created_at FROM recommendation_runs run WHERE run.user_id=? AND run.status='active' AND run.deleted_at IS NULL${
+        this.includeDemoData
+          ? ''
+          : ` AND EXISTS (SELECT 1 FROM recommendations r JOIN villages v ON v.id=r.village_id WHERE r.run_id=run.id AND ${visibleVillagePredicate('v')})`
+      } ORDER BY run.created_at DESC,run.id DESC LIMIT ? OFFSET ?`,
       [userId, query.pageSize, (query.page - 1) * query.pageSize],
     );
     const results = runs.length
       ? await rows<RowDataPacket>(
           db,
-          `SELECT r.run_id,r.result_snapshot,r.village_snapshot FROM recommendations r JOIN recommendation_runs run ON run.id=r.run_id WHERE run.user_id=? AND r.run_id IN (${runs.map(() => '?').join(',')}) ORDER BY r.run_id,r.rank_position`,
+          `SELECT r.run_id,r.result_snapshot,r.village_snapshot FROM recommendations r JOIN recommendation_runs run ON run.id=r.run_id JOIN villages v ON v.id=r.village_id WHERE run.user_id=? AND run.status='active' AND run.deleted_at IS NULL AND r.run_id IN (${runs.map(() => '?').join(',')})${this.includeDemoData ? '' : ` AND ${visibleVillagePredicate('v')}`} ORDER BY r.run_id,r.rank_position`,
           [userId, ...runs.map((run) => run.id)],
         )
       : [];
@@ -170,5 +188,38 @@ export class RecommendationRepository {
       pageSize: query.pageSize,
       total: Number(count),
     };
+  }
+  async softDeleteOne(userId: number, id: number) {
+    return transaction(this.pool, async (db) => {
+      const user = (
+        await rows<RowDataPacket>(db, 'SELECT status FROM users WHERE id=? FOR UPDATE', [userId])
+      )[0];
+      if (user?.status !== 'active') throw new HttpError(401, '身份已失效');
+      const [result] = await db.execute<ResultSetHeader>(
+        "UPDATE recommendation_runs SET status='deleted',deleted_at=CURRENT_TIMESTAMP(3) WHERE id=? AND user_id=? AND status='active' AND deleted_at IS NULL",
+        [id, userId],
+      );
+      if (!result.affectedRows) throw notFound();
+      return { deleted: true, deletedCount: result.affectedRows };
+    });
+  }
+  async softDeleteBatch(userId: number, ids?: number[]) {
+    return transaction(this.pool, async (db) => {
+      const user = (
+        await rows<RowDataPacket>(db, 'SELECT status FROM users WHERE id=? FOR UPDATE', [userId])
+      )[0];
+      if (user?.status !== 'active') throw new HttpError(401, '身份已失效');
+      const uniqueIds = ids ? [...new Set(ids)] : [];
+      const [result] = uniqueIds.length
+        ? await db.execute<ResultSetHeader>(
+            `UPDATE recommendation_runs SET status='deleted',deleted_at=CURRENT_TIMESTAMP(3) WHERE user_id=? AND status='active' AND deleted_at IS NULL AND id IN (${uniqueIds.map(() => '?').join(',')})`,
+            [userId, ...uniqueIds],
+          )
+        : await db.execute<ResultSetHeader>(
+            "UPDATE recommendation_runs SET status='deleted',deleted_at=CURRENT_TIMESTAMP(3) WHERE user_id=? AND status='active' AND deleted_at IS NULL",
+            [userId],
+          );
+      return { deleted: true, deletedCount: result.affectedRows };
+    });
   }
 }

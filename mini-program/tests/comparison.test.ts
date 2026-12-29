@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { createPinia, setActivePinia } from 'pinia';
 import { useComparisonStore } from '../stores/comparison';
 import { defaultPreferences } from '../config/tourism';
@@ -57,6 +59,8 @@ test('2个和3个乡村共用后端原规则权重，演示对比不写本机推
 			await store.load();
 			assert.equal(store.error, '');
 			assert.equal(store.result!.items.length, count);
+			assert.equal(store.result!.ecoExperienceComparison.status, 'demo-data');
+			assert.deepEqual(store.result!.ecoExperienceComparison.dimensions, []);
 			for (const item of store.result!.items) {
 				assert.ok(item.recommendation);
 				for (const [key, weight] of Object.entries(item.recommendation!.scoreBreakdown)) {
@@ -80,7 +84,7 @@ test('NULL费用、缺失生态和真实村庄的演示生态不补0、不生成
 	assert.ok(blocked.ecoRows.every((row) => row.score === null));
 	assert.equal(blocked.explanation.total, null);
 	assert.deepEqual(blocked.explanation.reasons, []);
-	assert.match(blocked.cost, /待核实/);
+	assert.equal(blocked.cost, '暂无消费信息');
 	item.village!.environment.sourceType = 'manual';
 	item.village!.environment.status = 'insufficient-data';
 	item.village!.environment.totalScore = null;
@@ -133,6 +137,9 @@ test('空响应、不完整列表、混合偏好和混合权重被明确拒绝',
 	const mixed = structuredClone(good);
 	mixed.items[0]!.recommendation!.scoreBreakdown.price.weight = 0.123;
 	assert.throws(() => assertComparisonResult(mixed, ids, preferences), /不同的对比上下文/);
+	const invalidEco = structuredClone(good);
+	invalidEco.ecoExperienceComparison.status = 'winner' as never;
+	assert.throws(() => assertComparisonResult(invalidEco, ids, preferences), /生态体验对比/);
 });
 
 test('请求过程中移除或更新偏好，旧响应不得覆盖新选择', async () => {
@@ -163,4 +170,58 @@ test('停用或缺失村庄保留独立空栏，其他村庄仍可比较', async
 	assert.equal(missing.ecology.score, null);
 	assert.equal(missing.explanation.total, null);
 	assert.match(missing.source, /不可用/);
+});
+
+test('对比功能UI与交互动线重构：入口、悬浮条、详情清理、进度条对比与无后台废话文案', () => {
+	const root = fileURLToPath(new URL('../', import.meta.url));
+	const listPage = readFileSync(root + '/pages-sub/village/list.vue', 'utf8');
+	const listCard = readFileSync(root + '/components/VillageListCard.vue', 'utf8');
+	const recommendCard = readFileSync(root + '/components/RecommendVillageCard.vue', 'utf8');
+	const tray = readFileSync(root + '/components/ComparisonTray.vue', 'utf8');
+	const detailPage = readFileSync(root + '/pages-sub/village/detail.vue', 'utf8');
+	const comparePage = readFileSync(root + '/pages-sub/comparison/index.vue', 'utf8');
+
+	// 1. 列表页卡片对比胶囊 + 底部悬浮对比条 + 详情页移除常驻大块对比卡
+	assert.match(listCard, /\+ 对比/);
+	assert.match(listCard, /已选/);
+	assert.match(listPage, /:show-compare="true"/);
+	assert.match(listPage, /<ComparisonTray\s*\/>/);
+	assert.match(recommendCard, /\+ 对比/);
+	assert.match(tray, /position:\s*fixed/);
+	assert.match(tray, /开始对比/);
+	assert.doesNotMatch(detailPage, /<ComparisonTray/);
+	assert.match(detailPage, /toggleComparison/);
+
+	// 2. 对比页极简三段式：自定义顶栏偏好胶囊 + 2列吸顶村落头卡 + 无左侧表头列/无底部对比悬浮条
+	assert.match(comparePage, /乡村对比/);
+	assert.match(comparePage, /偏好：/);
+	assert.match(comparePage, /调整对比偏好/);
+	assert.match(comparePage, /grid-template-columns:\s*1fr 1fr/);
+	assert.doesNotMatch(comparePage, /axis-cell|comparison-table|<ComparisonTray|开始对比/);
+
+	// 3. 7大核心指标 + 并列进度条 + 防折行 + 底部等宽详情栏
+	assert.match(comparePage, /综合推荐总分/);
+	assert.match(comparePage, /生态综合分/);
+	assert.match(comparePage, /旅游资源分/);
+	assert.match(comparePage, /空气环境/);
+	assert.match(comparePage, /水环境/);
+	assert.match(comparePage, /土壤环境/);
+	assert.match(comparePage, /垃圾治理/);
+	assert.match(comparePage, /justify-content:\s*space-between/);
+	assert.match(comparePage, /white-space:\s*nowrap/);
+	assert.match(comparePage, /font-variant-numeric:\s*tabular-nums/);
+	assert.match(comparePage, /height:\s*5px/);
+	assert.match(comparePage, /查看\{\{\s*col\.name\s*\}\}详情/);
+	assert.match(comparePage, /#1e4d3b/i);
+
+	// 4. 全量清理内部/废话文案与极简空白态
+	assert.match(comparePage, /还未选择乡村/);
+	assert.match(comparePage, /去选择/);
+	assert.match(comparePage, /openVillageList\(\)/);
+	assert.match(comparePage, /#f6f7f9/i);
+	assert.match(comparePage, /#86909c/i);
+	assert.doesNotMatch(
+		comparePage,
+		/图片类型待说明|评价版本不支持|来源证据不足|生态维度不可直接比较|演示资料均有标记|暂无已录入资料|资源参考评价，不等于推荐总分|保留选择顺序|刷新当前资料|统一使用当前保存偏好|本次共同对比条件|生态体验优势对比|不证明景点开放/,
+	);
 });

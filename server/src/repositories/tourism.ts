@@ -18,6 +18,8 @@ import {
 } from './evaluation.js';
 import { publicProvenance } from '../services/provenance.js';
 import { nullableNumber, villageCoordinates } from '../utils/villageData.js';
+import { resourceScoresPending } from '../config/evaluation.js';
+import { visibleVillagePredicate } from './villageVisibility.js';
 
 export const resourceTables = {
   'scenic-spots': 'scenic_spots',
@@ -50,7 +52,23 @@ const jsonArray = (value: unknown): string[] =>
   typeof value === 'string' ? (JSON.parse(value) as string[]) : (value as string[]);
 
 export class TourismRepository {
-  constructor(public pool: Pool) {}
+  constructor(
+    public pool: Pool,
+    public includeDemoData = true,
+  ) {}
+  async assertVillageAvailable(id: number, db: Executor = this.pool, lock = false) {
+    const visibility = this.includeDemoData ? '' : ' AND ' + visibleVillagePredicate('v');
+    const row = (
+      await rows<RowDataPacket>(
+        db,
+        "SELECT v.id FROM villages v WHERE v.id=? AND v.status='active'" +
+          visibility +
+          (lock ? ' FOR SHARE' : ''),
+        [id],
+      )
+    )[0];
+    if (!row) throw notFound();
+  }
   user(id: number, db: Executor = this.pool) {
     return rows<UserRecord>(db, `SELECT ${userColumns} FROM users WHERE id=?`, [id]).then(
       (result) => result[0],
@@ -100,6 +118,7 @@ export class TourismRepository {
     actor?: User,
   ) {
     const filters = ["v.status='active'"];
+    if (!this.includeDemoData) filters.push(visibleVillagePredicate('v'));
     const values: ExecuteValues[] = [];
     if (query.keyword) {
       filters.push(
@@ -138,7 +157,13 @@ export class TourismRepository {
   }
   async village(id: number, db: Executor = this.pool): Promise<Village> {
     const row = (
-      await rows<RowDataPacket>(db, "SELECT * FROM villages WHERE id=? AND status='active'", [id])
+      await rows<RowDataPacket>(
+        db,
+        this.includeDemoData
+          ? "SELECT * FROM villages WHERE id=? AND status='active'"
+          : "SELECT v.* FROM villages v WHERE v.id=? AND v.status='active' AND " + visibleVillagePredicate('v'),
+        [id],
+      )
     )[0];
     if (!row) throw notFound();
     return this.mapVillage(row, db);
@@ -182,6 +207,16 @@ export class TourismRepository {
     }));
   }
   async resource(kind: ResourceKind, id: number) {
+    const visibility = this.includeDemoData ? '' : ' AND ' + visibleVillagePredicate('v');
+    const visible = await rows<RowDataPacket>(
+      this.pool,
+      'SELECT r.id FROM ' +
+        resourceTables[kind] +
+        " r JOIN villages v ON v.id=r.village_id WHERE r.id=? AND r.status='active' AND v.status='active'" +
+        visibility,
+      [id],
+    );
+    if (!visible.length) throw notFound();
     const row = (
       await rows<RowDataPacket & Resource & { villageId: number }>(
         this.pool,
@@ -227,6 +262,11 @@ export class TourismRepository {
       tagIds: tagRows.map((tag) => tag.tag_id),
       coordinates: villageCoordinates(row.longitude, row.latitude),
       averageCost: nullableNumber(row.average_cost),
+      resourceScorePending: resourceScoresPending(
+        row.source_type,
+        [Number(row.tourism_score), Number(row.transport_score), Number(row.accommodation_score)],
+        resourceEvaluation !== null,
+      ),
       tourismScore: Number(row.tourism_score),
       transportScore: Number(row.transport_score),
       accommodationScore: Number(row.accommodation_score),
@@ -305,9 +345,10 @@ export class TourismRepository {
     });
   }
   async favorites(userId: number) {
+    const visibility = this.includeDemoData ? '' : ' AND ' + visibleVillagePredicate('v');
     const ids = await rows<RowDataPacket & { village_id: number }>(
       this.pool,
-      "SELECT f.village_id FROM favorites f JOIN villages v ON v.id=f.village_id WHERE f.user_id=? AND v.status='active' ORDER BY f.created_at,f.village_id",
+      "SELECT f.village_id FROM favorites f JOIN villages v ON v.id=f.village_id WHERE f.user_id=? AND v.status='active'" + visibility + ' ORDER BY f.created_at,f.village_id',
       [userId],
     );
     return {
@@ -332,10 +373,25 @@ export class TourismRepository {
     });
     return { villageId, favorited: add };
   }
-  async profile(userId: number, nickname: string) {
+  async profile(userId: number, nickname: string, avatar?: string) {
     await transaction(this.pool, async (db) => {
       await this.lockUser(userId, db);
-      await db.execute('UPDATE users SET nickname=? WHERE id=?', [nickname, userId]);
+      if (avatar !== undefined) {
+        await db.execute('UPDATE users SET nickname=?,avatar=? WHERE id=?', [
+          nickname,
+          avatar,
+          userId,
+        ]);
+      } else {
+        await db.execute('UPDATE users SET nickname=? WHERE id=?', [nickname, userId]);
+      }
+    });
+    return this.user(userId);
+  }
+  async updateAvatar(userId: number, avatar: string) {
+    await transaction(this.pool, async (db) => {
+      await this.lockUser(userId, db);
+      await db.execute('UPDATE users SET avatar=? WHERE id=?', [avatar, userId]);
     });
     return this.user(userId);
   }
@@ -406,6 +462,7 @@ export class TourismRepository {
         )
       )[0];
       if (!row) throw notFound();
+      await this.assertVillageAvailable(row.village_id, db, true);
       await this.assertScope(actorId, row.village_id, db, true);
       if (
         !(

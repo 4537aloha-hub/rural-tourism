@@ -22,7 +22,7 @@ export function travelRoutes(tourism: TourismRepository, auth: AuthService) {
   router.get('/recommendations/:id', user, async (req, res) =>
     res.json(
       success(
-        await new RecommendationRepository(tourism.pool).detail(
+        await new RecommendationRepository(tourism.pool, tourism.includeDemoData).detail(
           req.actor!.id,
           pathId.parse(req.params.id),
         ),

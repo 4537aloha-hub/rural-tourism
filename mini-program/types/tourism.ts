@@ -87,6 +87,7 @@ export interface Village {
 	tagIds: number[];
 	coordinates: Coordinates | null;
 	averageCost: number | null;
+	resourceScorePending?: boolean;
 	tourismScore: number;
 	transportScore: number;
 	accommodationScore: number;
@@ -144,6 +145,18 @@ export interface Recommendation {
 			ruleVersion: string;
 		};
 	};
+	ecoExperienceMatch?: {
+		matchedInterests: string[];
+		experienceTypes: Array<{
+			id: string;
+			name: string;
+			resourceName: string;
+			evidenceStatus: 'verified' | 'demo';
+		}>;
+		isDemo: boolean;
+		evidenceStatus: 'verified' | 'demo';
+		reason: string;
+	};
 }
 export interface RecommendationResponse {
 	items: Recommendation[];
@@ -162,6 +175,12 @@ export interface RecommendationResponse {
 		returnedCount?: number;
 		limit?: number;
 		runId?: number | null;
+		ecoPreferenceRerank?: {
+			ruleVersion: string;
+			applied: boolean;
+			maximumPositionBoost: number;
+			affectedVillageCount: number;
+		};
 	};
 }
 export interface BrowsingEntry {

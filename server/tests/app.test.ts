@@ -59,4 +59,13 @@ test('invalid ports fail before the server starts without exposing configuration
     assert.throws(() => parseEnv({ PORT: port }), /Invalid environment configuration: PORT/);
   }
   assert.equal(parseEnv({}).port, 3000);
+  assert.equal(parseEnv({}).demoDataEnabled, false);
+  assert.throws(
+    () => parseEnv({ NODE_ENV: 'production', DEMO_DATA_ENABLED: 'true' }),
+    /DEMO_DATA_ENABLED/,
+  );
+  assert.throws(
+    () => parseEnv({ HOST: '0.0.0.0', DEMO_DATA_ENABLED: 'true' }),
+    /DEMO_DATA_ENABLED/,
+  );
 });

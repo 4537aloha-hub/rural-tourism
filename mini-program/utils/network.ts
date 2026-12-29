@@ -3,7 +3,7 @@ export type NetworkReason = 'domain' | 'timeout' | 'tls' | 'dns' | 'connection' 
 export function networkReason(message: string): NetworkReason {
 	if (/not in domain list|url not in domain|domain.*(invalid|illegal)|合法域名/i.test(message))
 		return 'domain';
-	if (/timeout|timed out|超时/i.test(message)) return 'timeout';
+	if (/timeout|timed[\s_-]?out|etimedout|超时/i.test(message)) return 'timeout';
 	if (/ssl|tls|certificate|cert_|证书/i.test(message)) return 'tls';
 	if (/name_not_resolved|dns|resolve host|域名解析/i.test(message)) return 'dns';
 	if (/connection|connect|network|网络/i.test(message)) return 'connection';
@@ -12,11 +12,11 @@ export function networkReason(message: string): NetworkReason {
 
 export function networkMessage(reason: NetworkReason): string {
 	const messages: Record<NetworkReason, string> = {
-		domain: '接口域名未获允许，请检查微信请求域名配置',
-		timeout: '连接服务超时，请检查网络及服务地址后重试',
+		domain: '接口域名未获允许，请在微信开发者工具中勾选“不校验合法域名”或配置合法域名',
+		timeout: '连接服务超时，请确认后端已启动且与当前网络在同一局域网后重试',
 		tls: '无法建立安全连接，请检查服务的 HTTPS 证书',
 		dns: '无法解析服务地址，请检查网络及域名配置',
-		connection: '暂时无法连接服务，请检查网络及服务地址后重试',
+		connection: '暂时无法连接服务，请检查当前局域网 IP、防火墙及服务地址后重试',
 		unknown: '暂时无法连接服务，请检查网络后重试',
 	};
 	return messages[reason];

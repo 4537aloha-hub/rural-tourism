@@ -99,11 +99,28 @@ function fixture() {
     } satisfies Village;
   };
   repository.audit = async () => assert.fail('对比不得写审计或历史');
+  const ecoInputReader = {
+    async load(id: number) {
+      const village = await repository.village(id, pool);
+      return {
+        village: {
+          id,
+          name: village.name,
+          address: village.address,
+          sourceType: village.sourceType ?? 'manual',
+          provenance: village.provenance ?? null,
+        },
+        evaluation: null,
+        resources: [],
+        resourcesTruncated: false,
+      };
+    },
+  };
   return {
     memory,
     pool,
     repository,
-    service: new ComparisonService(repository),
+    service: new ComparisonService(repository, ecoInputReader),
     stats: () => ({ committed, rolledBack, released, readonly }),
   };
 }
@@ -127,6 +144,8 @@ test('2/3个乡村共用现有算法及偏好权重，保留选择顺序，不�
         villageIds,
       );
       assert.deepEqual(result.preferences, preferences);
+      assert.equal(result.ecoExperienceComparison.status, 'demo-data');
+      assert.equal(result.ecoExperienceComparison.dimensions.length, 0);
       assert.deepEqual(result.effectiveWeights, baseline.meta.effectiveWeights);
       for (const item of result.items.filter((entry) => entry.id !== 11)) {
         assert.deepEqual(
@@ -219,7 +238,7 @@ test('真实路由POST只读接口返回兼容信封，非法请求400，登录�
   const f = fixture();
   const app = express();
   app.use(express.json());
-  app.use('/api', apiRoutes(f.repository, {} as AuthService));
+  app.use('/api', apiRoutes(f.repository, {} as AuthService, { comparisonService: f.service }));
   app.use(((error, _req, res, next) => {
     void next; // Express错误处理中间件需要保留四参数签名。
     res

@@ -66,7 +66,36 @@ export const loginSchema = z.discriminatedUnion('mode', [demoLoginSchema, wechat
 export const adminLoginSchema = z
   .object({ username: z.string().min(3).max(64), password: z.string().min(1).max(72) })
   .strict();
-export const profileSchema = z.object({ nickname: z.string().trim().min(1).max(50) }).strict();
+const avatarUrlSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((value) => {
+    if (!value) return true;
+    if (value.startsWith('/api/uploads/avatars/') && !value.includes('..')) return true;
+    try {
+      const parsed = new URL(value);
+      return ['http:', 'https:'].includes(parsed.protocol) && !parsed.username && !parsed.password;
+    } catch {
+      return false;
+    }
+  }, '头像地址格式无效');
+
+export const profileSchema = z
+  .object({
+    nickname: z.string().trim().min(1).max(50),
+    avatar: avatarUrlSchema.optional(),
+  })
+  .strict();
+
+export const avatarUploadSchema = z
+  .object({
+    dataUrl: z
+      .string()
+      .trim()
+      .regex(/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/, '仅支持 JPG/PNG/WebP 图片'),
+  })
+  .strict();
 export const villageUpdateSchema = z
   .object({
     name: z.string().trim().min(1).max(100),

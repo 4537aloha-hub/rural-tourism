@@ -3,8 +3,9 @@ import { computed, ref, watch } from 'vue';
 import type { Recommendation, Village } from '../types/tourism';
 import { ecologyExplanation } from '../utils/recommendationExplanation';
 import { displayScore } from '../utils/scoreDisplay';
-import { imageLabel } from '../utils/provenance';
+import { costText, isDemoVillage, villageFallbackCover, villageLocationText } from '../utils/villageData';
 import { tagNames } from '../config/tourism';
+import { hasAverageCost } from '../utils/villageDetailPresentation';
 import ContentImage from './ContentImage.vue';
 
 const props = defineProps<{
@@ -25,33 +26,40 @@ const ecology = computed(() => ecologyExplanation(props.village, props.recommend
 const demo = computed(
 	() => props.village.environment?.sourceType === 'demo' && !ecology.value.blockedDemo,
 );
-const badge = computed(() =>
-	ecology.value.score === null ? '数据不足' : ecology.value.score >= 90 ? '生态优选' : '生态参考',
+const location = computed(() => villageLocationText(props.village));
+const ecologyLabel = computed(() =>
+	ecology.value.score === null
+		? ecology.value.blockedDemo
+			? '暂无生态评价 · 演示已隔离'
+			: demo.value
+				? '暂无生态评价 · 演示资料'
+				: '暂无生态评价'
+		: ecology.value.blockedDemo
+			? '演示已隔离'
+			: demo.value
+				? '演示生态评分'
+				: ecology.value.score >= 90
+					? '生态优选'
+					: '生态',
 );
-const scoreType = computed(() =>
-	ecology.value.blockedDemo
-		? '演示数据已隔离'
-		: demo.value
-			? '演示生态评分'
-			: ecology.value.sourcePending
-				? '来源待核实'
-				: '生态参考评分',
-);
+const tags = computed(() => tagNames(props.village.tagIds).slice(0, 3));
+const costKnown = computed(() => hasAverageCost(props.village.averageCost));
+const fallbackCover = computed(() => villageFallbackCover(props.village));
 </script>
 <template>
 	<view class="discovery-village-card">
-		<view class="discovery-photo" @click="$emit('open')">
+		<view
+			class="discovery-photo"
+			:class="{ 'no-image': !village.cover || imageFailed }"
+			@click="$emit('open')"
+		>
 			<ContentImage
 				:src="village.cover"
-				:label="`${village.name}封面`"
+				:label="`${village.name}封面${village.cover ? '' : '，暂无图片'}`"
+				:show-placeholder-text="!village.cover || imageFailed"
+				:placeholder-src="fallbackCover"
 				@error="imageFailed = true"
 			/>
-			<text
-				class="discovery-eco-label"
-				:class="{ unavailable: ecology.score === null }"
-				:aria-label="ecology.note"
-				>{{ badge }}</text
-			>
 			<button
 				class="discovery-favorite"
 				:disabled="busy"
@@ -66,101 +74,82 @@ const scoreType = computed(() =>
 					mode="aspectFit"
 				/>
 			</button>
-			<text v-if="village.cover && !imageFailed" class="discovery-credit">{{
-				imageLabel(village.provenance, village.sourceType)
-			}}</text>
 		</view>
 		<view class="discovery-information" @click="$emit('open')">
 			<view class="discovery-name-row">
 				<view class="discovery-place">
 					<text class="discovery-name">{{ village.name }}</text>
-					<view class="discovery-address"
-						><image src="/static/discovery/pin.png" mode="aspectFit" /><text>{{
-							village.address || '地区待补充'
-						}}</text></view
+					<view v-if="location" class="discovery-address">
+						<image src="/static/discovery/pin.png" mode="aspectFit" />
+						<text>{{ location }}</text>
+					</view>
+				</view>
+				<text v-if="tags.length" class="discovery-tag">{{ tags[0] }}</text>
+			</view>
+			<text v-if="village.subtitle?.trim()" class="discovery-subtitle">{{
+				village.subtitle.trim()
+			}}</text>
+			<view v-if="tags.length > 1 || costKnown" class="discovery-meta">
+				<text v-if="tags.length > 1" class="discovery-extra-tags">{{ tags.slice(1).join(' · ') }}</text>
+				<view v-if="costKnown" class="discovery-cost">
+					<text class="cost-value">{{ costText(village.averageCost) }}</text>
+					<text class="cost-unit"
+						>/{{ isDemoVillage(village) ? '人均示例' : '人均参考' }}</text
 					>
 				</view>
-				<view class="discovery-rating" :aria-label="`${ecology.label}。${ecology.note}`">
-					<text class="discovery-score" :class="{ missing: ecology.score === null }">{{
-						ecology.score === null ? '数据不足' : displayScore(ecology.score, 1)
-					}}</text>
-					<text class="discovery-score-type">{{ scoreType }}</text>
-				</view>
 			</view>
-			<view class="discovery-tags"
-				><text v-for="tag in tagNames(village.tagIds).slice(0, 3)" :key="tag">{{
-					tag
-				}}</text></view
-			>
+		</view>
+		<view class="discovery-rating" :aria-label="`${ecology.label}。${ecology.note}`" @click="$emit('open')">
+			<image class="discovery-eco-icon" src="/static/discovery/leaf.png" mode="aspectFit" aria-hidden="true" />
+			<text class="discovery-score-type">{{ ecologyLabel }}</text>
+			<text v-if="ecology.score !== null" class="discovery-score">{{ displayScore(ecology.score, 1) }}</text>
+			<text class="discovery-rating-arrow" aria-hidden="true">›</text>
 		</view>
 	</view>
 </template>
 <style scoped lang="scss">
+@use '../styles/tokens' as t;
 .discovery-village-card {
-	background: #fffef8;
-	border: 1rpx solid #eeeee3;
-	border-radius: 24rpx;
+	background: t.$color-surface;
+	border: t.$border;
+	border-radius: t.$radius-card;
 	overflow: hidden;
-	margin-bottom: 28rpx;
+	margin-bottom: t.$space-2;
 }
 .discovery-photo {
 	position: relative;
-	height: 304rpx;
-}
-.discovery-eco-label {
-	position: absolute;
-	top: 24rpx;
-	left: 24rpx;
-	background: #84a844;
-	color: #fff;
-	border-radius: 32rpx;
-	font-size: 28rpx;
-	padding: 8rpx 24rpx;
-	line-height: 1.4;
-	font-weight: 500;
-}
-.discovery-eco-label.unavailable {
-	background: #778571;
+	height: 282rpx;
+	background: t.$color-placeholder;
 }
 .discovery-favorite {
 	position: absolute;
-	right: 8rpx;
-	top: 8rpx;
-	width: 88rpx;
-	height: 88rpx;
+	right: 16rpx;
+	top: 16rpx;
+	width: 80rpx;
+	height: 80rpx;
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	padding: 0;
 	margin: 0;
-	background: transparent;
-	border-radius: 0;
+	background: rgba(27, 52, 39, 0.66);
+	border: 1rpx solid rgba(255, 255, 255, 0.28);
+	border-radius: t.$radius-round;
 }
 .discovery-favorite::after {
 	border: 0;
 }
 .discovery-favorite image {
-	width: 48rpx;
-	height: 48rpx;
-	filter: drop-shadow(0 1rpx 2rpx rgba(0, 0, 0, 0.24));
-}
-.discovery-credit {
-	position: absolute;
-	bottom: 10rpx;
-	left: 20rpx;
-	right: 20rpx;
-	font-size: 20rpx;
-	line-height: 1.4;
-	color: #fffef8;
-	text-shadow: 0 1rpx 4rpx #193e2b;
+	width: 42rpx;
+	height: 42rpx;
 }
 .discovery-information {
-	padding: 24rpx 24rpx 32rpx;
+	padding: 16rpx 26rpx 20rpx;
 }
 .discovery-name-row {
 	display: flex;
 	justify-content: space-between;
-	align-items: flex-start;
+	align-items: center;
 	gap: 16rpx;
 }
 .discovery-place {
@@ -171,7 +160,7 @@ const scoreType = computed(() =>
 	display: block;
 	font-size: 36rpx;
 	font-weight: 600;
-	color: #182e21;
+	color: t.$color-text;
 	line-height: 1.4;
 	overflow-wrap: anywhere;
 }
@@ -179,8 +168,8 @@ const scoreType = computed(() =>
 	display: flex;
 	align-items: flex-start;
 	gap: 6rpx;
-	color: #8a9083;
-	font-size: 28rpx;
+	color: t.$color-text-secondary;
+	font-size: t.$font-caption;
 	line-height: 1.5;
 	margin-top: 6rpx;
 }
@@ -195,43 +184,88 @@ const scoreType = computed(() =>
 	overflow-wrap: anywhere;
 }
 .discovery-rating {
-	text-align: right;
-	flex-shrink: 0;
-	max-width: 200rpx;
+	display: flex;
+	align-items: center;
+	gap: 12rpx;
+	padding: 8rpx 26rpx;
+	min-height: 76rpx;
+	box-sizing: border-box;
+	border-top: t.$border;
+	background: t.$color-page;
+}
+.discovery-eco-icon {
+	width: 30rpx;
+	height: 30rpx;
+	flex: none;
 }
 .discovery-score {
-	display: block;
-	font-size: 44rpx;
+	font-size: 32rpx;
 	font-weight: 600;
 	line-height: 1.25;
-	color: #285d3d;
+	color: t.$color-primary;
 	font-variant-numeric: tabular-nums;
 }
-.discovery-score.missing {
-	font-size: 28rpx;
-	line-height: 1.7;
-	color: #737c70;
-}
 .discovery-score-type {
-	display: block;
-	font-size: 22rpx;
+	flex: 1;
+	min-width: 0;
+	font-size: t.$font-small;
 	line-height: 1.5;
-	margin-top: 8rpx;
-	color: #8b9083;
+	color: t.$color-text;
 	overflow-wrap: anywhere;
 }
-.discovery-tags {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8rpx;
-	margin-top: 20rpx;
+.discovery-rating-arrow {
+	color: t.$color-text-secondary;
+	font-size: 34rpx;
+	line-height: 1;
 }
-.discovery-tags text {
-	background: #e8eedc;
-	color: #5d7056;
-	border-radius: 8rpx;
-	font-size: 26rpx;
+.discovery-tag {
+	flex: none;
+	background: t.$color-surface-soft;
+	color: t.$color-primary;
+	border-radius: 24rpx;
+	font-size: t.$font-caption;
 	line-height: 1.4;
-	padding: 6rpx 16rpx;
+	padding: 6rpx 12rpx;
+}
+.discovery-extra-tags {
+	flex: 1;
+	min-width: 0;
+	font-size: t.$font-caption;
+	color: t.$color-text-secondary;
+}
+.discovery-subtitle {
+	display: -webkit-box;
+	margin-top: 10rpx;
+	color: t.$color-text-secondary;
+	font-size: t.$font-caption;
+	line-height: t.$line-body;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+}
+.discovery-meta {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 12rpx;
+	margin-top: t.$space-1;
+}
+.discovery-cost {
+	flex: none;
+	text-align: right;
+	color: t.$color-primary;
+	font-variant-numeric: tabular-nums;
+}
+.cost-value {
+	display: block;
+	font-size: 28rpx;
+	font-weight: t.$weight-semibold;
+	line-height: 1.3;
+}
+.cost-unit {
+	display: block;
+	color: t.$color-text-secondary;
+	font-size: t.$font-micro;
+	line-height: 1.4;
 }
 </style>

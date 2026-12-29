@@ -27,6 +27,20 @@ function fixture() {
         columnType: columnName === 'average_cost' ? 'decimal(9,2)' : 'decimal(10,7)',
         nullable: 'YES',
       })),
+      {
+        tableName: 'recommendation_runs',
+        columnName: 'status',
+        dataType: 'enum',
+        columnType: "enum('active','deleted')",
+        nullable: 'NO',
+      },
+      {
+        tableName: 'recommendation_runs',
+        columnName: 'deleted_at',
+        dataType: 'datetime',
+        columnType: 'datetime(3)',
+        nullable: 'YES',
+      },
     ],
     checks: [
       'chk_village_provenance',
@@ -60,8 +74,8 @@ function fixture() {
   return { state, check: () => request(app).get('/api/ready') };
 }
 
-test('10A ready covers every existing 001–012 migration, not just the original ten', async () => {
-  assert.equal(versions.length, 12);
+test('10A ready covers every existing 001–013 migration, not just the original ten', async () => {
+  assert.equal(versions.length, 13);
   const f = fixture();
   assert.equal((await f.check()).status, 200);
   for (const missing of versions) {

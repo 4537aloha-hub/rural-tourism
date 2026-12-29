@@ -1,10 +1,17 @@
 import { request } from '../utils/request';
 import { DATA_SOURCE } from './runtime';
 import { tourismApi } from './tourism';
-import { recommendDemo } from '../mock/recommendation';
-import { DEMO_VILLAGES } from '../mock/villages';
 import { calculateTrip } from '../utils/trip';
-import { DEMO_ACTIVITIES, readTravel, writeTravel, nextLocalId } from '../utils/travel-mock';
+import { readTravel, writeTravel, nextLocalId } from '../utils/travel-storage';
+
+async function loadMockTravel() {
+	const [{ DEMO_VILLAGES }, { recommendDemo }, { DEMO_ACTIVITIES }] = await Promise.all([
+		import('../mock/villages'),
+		import('../mock/recommendation'),
+		import('../utils/travel-mock'),
+	]);
+	return { DEMO_VILLAGES, recommendDemo, DEMO_ACTIVITIES };
+}
 import type {
 	Activity,
 	Review,
@@ -18,12 +25,13 @@ import type {
 import type { Resource } from '../types/tourism';
 export const travelApi = {
 	async activities(id: number): Promise<Page<Activity>> {
-		return DATA_SOURCE === 'api'
-			? request(`/villages/${id}/activities`)
-			: { items: DEMO_ACTIVITIES.filter((a) => a.villageId === id), total: 1 };
+		if (DATA_SOURCE === 'api') return request(`/villages/${id}/activities`);
+		const { DEMO_ACTIVITIES } = await loadMockTravel();
+		return { items: DEMO_ACTIVITIES.filter((a) => a.villageId === id), total: 1 };
 	},
 	async activity(id: number): Promise<Activity> {
 		if (DATA_SOURCE === 'api') return request(`/activities/${id}`);
+		const { DEMO_ACTIVITIES } = await loadMockTravel();
 		const value = DEMO_ACTIVITIES.find((a) => a.id === id);
 		if (!value) throw new Error('活动不存在');
 		return value;
@@ -83,7 +91,7 @@ export const travelApi = {
 				id,
 				rating,
 				content: content.trim(),
-				nickname: '本地演示旅人',
+				nickname: '游客',
 				status: 'pending',
 				updatedAt: new Date().toISOString(),
 			};
@@ -107,14 +115,14 @@ export const travelApi = {
 		return request('/history', 'DELETE');
 	},
 	async preview(input: TripInput): Promise<TripPreview> {
-		return DATA_SOURCE === 'api'
-			? request('/trips/preview', 'POST', input)
-			: calculateTrip(
-					DEMO_VILLAGES,
-					recommendDemo(DEMO_VILLAGES, input.preferences, 'recommended').items,
-					DEMO_ACTIVITIES,
-					input,
-				);
+		if (DATA_SOURCE === 'api') return request('/trips/preview', 'POST', input);
+		const { DEMO_VILLAGES, recommendDemo, DEMO_ACTIVITIES } = await loadMockTravel();
+		return calculateTrip(
+			DEMO_VILLAGES,
+			recommendDemo(DEMO_VILLAGES, input.preferences, 'recommended').items,
+			DEMO_ACTIVITIES,
+			input,
+		);
 	},
 	async saveTrip(input: TripInput): Promise<TripRecord> {
 		if (DATA_SOURCE === 'api') return request('/trips', 'POST', input);
@@ -147,15 +155,56 @@ export const travelApi = {
 		state.trips = state.trips.filter((t) => t.id !== id);
 		writeTravel(state);
 	},
-	async runs(page = 1): Promise<Page<RecommendationRun>> {
-		if (DATA_SOURCE === 'api') return request(`/recommendations?page=${page}&pageSize=10`);
-		const all = readTravel().runs;
+	async runs(page = 1, guest = false): Promise<Page<RecommendationRun>> {
+		if (DATA_SOURCE === 'api' && !guest)
+			return request(`/recommendations?page=${page}&pageSize=10`);
+		const all = readTravel().runs.filter((r) => r.status !== 'deleted' && !r.deletedAt);
 		return { items: all.slice((page - 1) * 10, page * 10), total: all.length };
 	},
-	async run(id: number): Promise<RecommendationRun> {
-		if (DATA_SOURCE === 'api') return request(`/recommendations/${id}`);
-		const value = readTravel().runs.find((t) => t.id === id);
+	async run(id: number, guest = false): Promise<RecommendationRun> {
+		if (DATA_SOURCE === 'api' && !guest) return request(`/recommendations/${id}`);
+		const value = readTravel().runs.find(
+			(t) => t.id === id && t.status !== 'deleted' && !t.deletedAt,
+		);
 		if (!value) throw new Error('推荐记录不存在');
 		return value;
+	},
+	async deleteRun(id: number, guest = false): Promise<{ deleted: boolean; deletedCount: number }> {
+		if (DATA_SOURCE === 'api' && !guest) return request(`/recommendations/${id}`, 'DELETE');
+		const state = readTravel();
+		const now = new Date().toISOString();
+		let deletedCount = 0;
+		state.runs = state.runs.map((run) => {
+			if (run.id === id && run.status !== 'deleted' && !run.deletedAt) {
+				deletedCount++;
+				return { ...run, status: 'deleted' as const, deletedAt: now };
+			}
+			return run;
+		});
+		if (!deletedCount) throw new Error('推荐记录不存在');
+		writeTravel(state);
+		return { deleted: true, deletedCount };
+	},
+	async deleteRuns(
+		ids?: number[],
+		guest = false,
+	): Promise<{ deleted: boolean; deletedCount: number }> {
+		if (DATA_SOURCE === 'api' && !guest) {
+			return request('/recommendations/batch-delete', 'POST', ids?.length ? { ids } : {});
+		}
+		const state = readTravel();
+		const now = new Date().toISOString();
+		const targetSet = ids?.length ? new Set(ids) : null;
+		let deletedCount = 0;
+		state.runs = state.runs.map((run) => {
+			const active = run.status !== 'deleted' && !run.deletedAt;
+			if (active && (!targetSet || targetSet.has(run.id))) {
+				deletedCount++;
+				return { ...run, status: 'deleted' as const, deletedAt: now };
+			}
+			return run;
+		});
+		writeTravel(state);
+		return { deleted: true, deletedCount };
 	},
 };

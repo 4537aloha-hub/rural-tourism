@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import type { Village } from '../types/tourism';
 import { environmentView } from '../utils/environmentPresentation';
 import { displayScore } from '../utils/scoreDisplay';
-import { imageLabel } from '../utils/provenance';
+import { villageFallbackCover, villageLocationText } from '../utils/villageData';
 import { openVillage } from '../utils/navigation';
 import ContentImage from './ContentImage.vue';
 import EcoBadge from './EcoBadge.vue';
@@ -17,8 +17,10 @@ watch(
 	},
 );
 const evaluation = computed(() => environmentView(props.village, props.village.environment));
+const location = computed(() => villageLocationText(props.village));
+const fallbackCover = computed(() => villageFallbackCover(props.village));
 const evidence = computed(() => {
-	if (evaluation.value.total === null) return '数据不足，暂不作生态推荐依据';
+	if (evaluation.value.total === null) return '';
 	const row = evaluation.value.rows.find((entry) => entry.key === 'ecology');
 	return row?.score !== null && row?.score !== undefined
 		? `${props.village.environment.sourceType === 'demo' ? '演示分项' : '参考分项'} · ${row.label} ${displayScore(row.score)} 分`
@@ -31,18 +33,17 @@ const evidence = computed(() => {
 			<ContentImage
 				:src="village.cover"
 				:label="`${village.name}封面`"
+				:show-placeholder-text="false"
+				:placeholder-src="fallbackCover"
 				@error="imageFailed = true"
 			/>
-			<text v-if="village.cover && !imageFailed" class="image-credit">{{
-				imageLabel(village.provenance, village.sourceType)
-			}}</text>
 		</view>
 		<view class="eco-content">
 			<text class="eco-name" @click="openVillage(village.id)">{{ village.name }}</text>
-			<text class="eco-address">{{ village.address || '地区待补充' }}</text>
+			<text v-if="location" class="eco-address">{{ location }}</text>
 			<EcoBadge :village="village" />
 			<text v-if="evaluation.level" class="eco-level">评价等级 · {{ evaluation.level }}</text>
-			<text class="eco-evidence">{{ evidence }}</text>
+			<text v-if="evidence" class="eco-evidence">{{ evidence }}</text>
 			<button
 				class="eco-entry"
 				:aria-label="`查看${village.name}生态评价`"
@@ -64,19 +65,6 @@ const evidence = computed(() => {
 .eco-photo {
 	height: 184rpx;
 	position: relative;
-}
-.image-credit {
-	position: absolute;
-	bottom: 8rpx;
-	left: 8rpx;
-	right: 8rpx;
-	padding: 2rpx 6rpx;
-	width: auto;
-	font-size: 20rpx;
-	line-height: 1.5;
-	color: white;
-	background: rgba(38, 59, 48, 0.72);
-	border-radius: 4rpx;
 }
 .eco-content {
 	padding: t.$space-1;

@@ -165,7 +165,7 @@ test('history stays recent, unique and bounded across reloads', () => {
 	assert.equal(refreshed.history[0]?.villageId, 10);
 	assert.equal(refreshed.history.filter((entry) => entry.villageId === 10).length, 1);
 });
-test('corrupt storage recovers safely, and write failures remain visible without claiming saved', () => {
+test('corrupt storage recovers safely, and write failures remain visible without claiming saved', async () => {
 	const storage = memoryStorage();
 	storage.set(LOCAL_STATE_KEY, '{');
 	const loaded = loadLocalState(storage);
@@ -179,7 +179,7 @@ test('corrupt storage recovers safely, and write failures remain visible without
 	};
 	const session = newSession();
 	session.hydrate(unavailable);
-	assert.equal(session.toggleFavorite(1, unavailable), false);
+	assert.equal(await session.toggleFavorite(1, unavailable), false);
 	assert.deepEqual(session.favoriteIds, [1]);
 	assert.ok(session.storageWarning.includes('仅在本次'));
 });

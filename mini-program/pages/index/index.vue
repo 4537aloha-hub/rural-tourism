@@ -1,52 +1,224 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { onShow } from '@dcloudio/uni-app';
-import FeedbackState from '../../components/FeedbackState.vue';
-import VillageCard from '../../components/VillageCard.vue';
+import { onPageScroll, onShow } from '@dcloudio/uni-app';
+import HomeDiscoveryCard from '../../components/HomeDiscoveryCard.vue';
+import HomeDiscoveryStatus from '../../components/HomeDiscoveryStatus.vue';
 import DiscoveryHero from '../../components/DiscoveryHero.vue';
+import DemoNotice from '../../components/DemoNotice.vue';
+import AiAssistantFab from '../../components/AiAssistantFab.vue';
+import RuiSectionHeader from '../../components/design-system/RuiSectionHeader.vue';
 import { tourismApi } from '../../api/tourism';
 import { useSessionStore } from '../../stores/session';
-import { explore, openVillageList } from '../../utils/navigation';
+import { explore, openAiAssistant, openVillage, openVillageList } from '../../utils/navigation';
 import type { Recommendation, Village } from '../../types/tourism';
 import { usePageScope } from '../../utils/pageScope';
+import { locate, type Coordinates } from '../../utils/location';
+import { resolveRegionFromCoordinates } from '../../utils/regionCatalog';
+import { friendlyRequestError } from '../../utils/request';
 import { isRequestCancelled } from '../../utils/requestContext';
+
 const session = useSessionStore();
 const villages = ref<Village[]>([]),
+	publishedVillages = ref<Village[]>([]),
 	recommendations = ref<Recommendation[]>([]);
 const loading = ref(true),
+	retrying = ref(false),
 	error = ref(''),
-	keyword = ref('');
+	keyword = ref(''),
+	scrollSignal = ref(0);
 let running = false;
+
 const scope = usePageScope(
 	() => session.authRevision,
 	() => {
 		running = false;
 		loading.value = false;
+		retrying.value = false;
 	},
 );
+
 watch(
 	() => session.authRevision,
 	() => {
 		recommendations.value = [];
 		villages.value = [];
+		publishedVillages.value = [];
 		running = false;
 		loading.value = false;
+		retrying.value = false;
 		if (scope.active) void load();
 	},
 	{ flush: 'sync' },
 );
+
 const categories = [
-	{ id: 1, label: '生态自然', icon: 'leaf' },
-	{ id: 3, label: '乡间小住', icon: 'home' },
-	{ id: 5, label: '亲子时光', icon: 'family' },
-	{ id: 7, label: '田园采摘', icon: 'basket' },
+	{ id: 1, label: '生态自然', icon: '/static/layout-icons/叶子.png' },
+	{ id: 3, label: '乡间小住', icon: '/static/layout-icons/民宿.png' },
+	{ id: 5, label: '亲子时光', icon: '/static/layout-icons/亲子.png' },
+	{ id: 7, label: '田园采摘', icon: '/static/layout-icons/新鲜采摘.png' },
 ] as const;
+
+const locationStatus = ref<'locating' | 'ready' | 'error'>('locating');
+const locationLabel = ref('定位中…');
+let locationRun = 0;
+
+function formatCityName(raw?: string | null): string {
+	if (typeof raw !== 'string') return '';
+	const clean = raw.trim().replace(/市$/, '');
+	return clean;
+}
+
+async function refreshHomeLocation() {
+	const run = ++locationRun;
+	locationStatus.value = 'locating';
+	locationLabel.value = '定位中…';
+	let rawCity = '';
+	let rawProvince = '';
+	const result = await locate(
+		() =>
+			new Promise<Coordinates>((resolve, reject) => {
+				const fallbackBrowserGeo = (reason: unknown) => {
+					// #ifdef H5
+					const nav =
+						typeof navigator !== 'undefined'
+							? (navigator as {
+									geolocation?: {
+										getCurrentPosition?: (
+											ok: (pos: {
+												coords: { longitude: number; latitude: number };
+											}) => void,
+											err: (error: unknown) => void,
+											opts?: {
+												enableHighAccuracy?: boolean;
+												timeout?: number;
+												maximumAge?: number;
+											},
+										) => void;
+									};
+								})
+							: undefined;
+					if (typeof nav?.geolocation?.getCurrentPosition === 'function') {
+						nav.geolocation.getCurrentPosition(
+							(pos) =>
+								resolve({
+									longitude: pos.coords.longitude,
+									latitude: pos.coords.latitude,
+								}),
+							(err) => reject(err),
+							{ enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 },
+						);
+						return;
+					}
+					// #endif
+					reject(reason);
+				};
+				if (typeof uni !== 'undefined' && typeof uni.getLocation === 'function') {
+					uni.getLocation({
+						type: 'gcj02',
+						geocode: true,
+						success: (res) => {
+							const addr = (
+								res as { address?: { city?: string; province?: string } }
+							).address;
+							if (typeof addr?.city === 'string') rawCity = addr.city;
+							if (typeof addr?.province === 'string') rawProvince = addr.province;
+							resolve({ longitude: res.longitude, latitude: res.latitude });
+						},
+						fail: fallbackBrowserGeo,
+					});
+					return;
+				}
+				fallbackBrowserGeo(new Error('location unavailable'));
+			}),
+		8000,
+	);
+	if (run !== locationRun || !scope.active) return;
+	if (!result.coordinates) {
+		locationStatus.value = 'error';
+		locationLabel.value = '获取位置失败';
+		return;
+	}
+	const explicitCity = formatCityName(rawCity);
+	const resolvedCity =
+		explicitCity ||
+		formatCityName(resolveRegionFromCoordinates(result.coordinates, rawProvince).nearestCity?.city);
+	if (resolvedCity) {
+		locationStatus.value = 'ready';
+		locationLabel.value = resolvedCity;
+	} else {
+		locationStatus.value = 'error';
+		locationLabel.value = '获取位置失败';
+	}
+}
+
+function handleAnchorTap() {
+	if (locationStatus.value === 'locating') return;
+	if (locationStatus.value === 'error') {
+		void refreshHomeLocation();
+		return;
+	}
+	uni.switchTab({
+		url: '/pages/map/index',
+		fail: () => openVillageList(),
+	});
+}
+
 const featured = computed(() =>
 	recommendations.value.slice(0, 2).flatMap((recommendation) => {
 		const village = villages.value.find((item) => item.id === recommendation.villageId);
 		return village ? [{ village, recommendation }] : [];
 	}),
 );
+
+const page = ref(1);
+const totalVillages = ref(0);
+const loadingMore = ref(false);
+const hasMoreVillages = computed(
+	() => totalVillages.value > publishedVillages.value.length,
+);
+
+const displayItems = computed(() => {
+	const result: Array<{ village: Village; recommendation: Recommendation | undefined }> = [
+		...featured.value,
+	];
+	const seen = new Set(result.map((item) => item.village.id));
+	for (const village of publishedVillages.value) {
+		if (!seen.has(village.id)) {
+			seen.add(village.id);
+			result.push({ village, recommendation: undefined });
+		}
+	}
+	return result;
+});
+
+function isSaved(villageId: number) {
+	return (session.favoriteIds ?? []).includes(villageId);
+}
+
+function isFavoriteBusy(villageId: number) {
+	return (session.pendingFavorites ?? []).includes(villageId);
+}
+
+async function toggleFavorite(villageId: number) {
+	if (typeof session.toggleFavorite !== 'function') return;
+	try {
+		const saved = await session.toggleFavorite(villageId);
+		uni.showToast({
+			title: saved
+				? isSaved(villageId)
+					? '已加入收藏'
+					: '已取消收藏'
+				: '已应用，暂未保存到本机',
+			icon: 'none',
+		});
+	} catch (cause) {
+		uni.showToast({
+			title: cause instanceof Error ? cause.message : '收藏保存失败',
+			icon: 'none',
+		});
+	}
+}
+
 async function load() {
 	if (running || !scope.active) return;
 	running = true;
@@ -56,172 +228,305 @@ async function load() {
 	try {
 		await session.ensureReady();
 		if (!ticket.current()) return;
-		const [list, result] = await Promise.all([
-			tourismApi.villagesPage(1, 6),
+		const [listResult, recommendationResult] = await Promise.allSettled([
+			tourismApi.villagesPage(1, 12),
 			tourismApi.recommendPreview(session.preferences, 'recommended', 2),
 		]);
 		if (!ticket.current()) return;
+		const published = listResult.status === 'fulfilled' ? listResult.value.items : [];
+		page.value = 1;
+		totalVillages.value = listResult.status === 'fulfilled' ? listResult.value.total : 0;
+		const result =
+			recommendationResult.status === 'fulfilled' ? recommendationResult.value : null;
+		publishedVillages.value = published;
 		villages.value = [
 			...new Map(
-				[...list.items, ...(result.villages ?? [])].map((village) => [village.id, village]),
+				[...published, ...(result?.villages ?? [])].map((village) => [village.id, village]),
 			).values(),
 		];
-		recommendations.value = result.items;
+		recommendations.value = result?.items ?? [];
+		const availableIds = new Set(villages.value.map((village) => village.id));
+		const hasFeatured = recommendations.value.some((item) => availableIds.has(item.villageId));
+		if (listResult.status === 'rejected' && !hasFeatured) {
+			error.value = friendlyRequestError(listResult.reason, '请检查网络后重试');
+		}
 	} catch (cause) {
-		if (ticket.current() && !isRequestCancelled(cause))
-			error.value = cause instanceof Error ? cause.message : '加载失败，请重试';
+		if (ticket.current() && !isRequestCancelled(cause)) {
+			error.value = friendlyRequestError(cause, '请检查网络后重试');
+		}
 	} finally {
 		if (ticket.current()) {
 			loading.value = false;
+			retrying.value = false;
 			running = false;
 		}
 		ticket.finish();
 	}
 }
+
 function retryLoad() {
-	if (!loading.value) return load();
+	if (loading.value) return;
+	retrying.value = true;
+	return load();
 }
-onShow(load);
+
+async function loadMoreVillages() {
+	if (loadingMore.value || !hasMoreVillages.value) return;
+	loadingMore.value = true;
+	try {
+		const nextPage = page.value + 1;
+		const res = await tourismApi.villagesPage(nextPage, 12);
+		const existing = new Set(publishedVillages.value.map((v) => v.id));
+		const appended = res.items.filter((v) => !existing.has(v.id));
+		publishedVillages.value = [...publishedVillages.value, ...appended];
+		villages.value = [
+			...new Map([...villages.value, ...appended].map((v) => [v.id, v])).values(),
+		];
+		page.value = nextPage;
+		totalVillages.value = res.total;
+	} catch {
+		uni.showToast({ title: '加载更多失败，请稍后重试', icon: 'none' });
+	} finally {
+		loadingMore.value = false;
+	}
+}
+
+onShow(() => {
+	void load();
+	if (locationStatus.value !== 'ready') {
+		void refreshHomeLocation();
+	}
+});
+
+onPageScroll(() => {
+	scrollSignal.value += 1;
+});
 </script>
+
 <template>
 	<view class="discovery-page">
-		<DiscoveryHero v-model="keyword" @search="openVillageList" />
+		<DiscoveryHero
+			v-model="keyword"
+			:location-label="locationLabel"
+			:location-status="locationStatus"
+			@search="openVillageList"
+			@anchor-tap="handleAnchorTap"
+		/>
 		<view class="discovery-body">
-			<view class="discovery-categories">
+			<view class="discovery-categories discovery-reveal-1">
 				<button
 					v-for="tag in categories"
 					:key="tag.id"
 					class="discovery-category"
+					:aria-label="`浏览${tag.label}乡村`"
 					@click="explore('', tag.id)"
 				>
-					<view class="discovery-category-circle" :class="`category-${tag.icon}`"
-						><image :src="`/static/discovery/${tag.icon}.png`" mode="aspectFit"
-					/></view>
-					<text>{{ tag.label }}</text>
+					<view class="discovery-category-icon">
+						<image
+							class="discovery-category-icon-img"
+							:src="tag.icon"
+							mode="aspectFit"
+							aria-hidden="true"
+						/>
+					</view>
+					<text class="discovery-category-label">{{ tag.label }}</text>
 				</button>
 			</view>
-			<view v-if="session.storageWarning" class="discovery-warning">{{
-				session.storageWarning
-			}}</view>
-			<view v-if="session.remoteError" class="discovery-warning">{{
-				session.remoteError
-			}}</view>
-			<view class="discovery-section-heading">
-				<text>为你精选</text>
-				<button @click="openVillageList()">查看全部 →</button>
-			</view>
-			<FeedbackState
+
+			<DemoNotice class="discovery-demo-notice" />
+
+			<RuiSectionHeader
+				class="discovery-section-heading"
+				title="发现乡村"
+				action-label="全部乡村"
+				@action="openVillageList()"
+			/>
+
+			<HomeDiscoveryStatus
 				:loading="loading"
 				:error="error"
-				:empty="!loading && !error && !featured.length"
-				loading-title="正在加载乡村资料"
-				:empty-title="villages.length ? '暂无匹配乡村' : '暂无乡村资料'"
-				empty-text="暂时没有可展示的精选，可查看全部乡村资料。"
-				:action-text="error || !villages.length ? '重新加载' : '查看全部乡村'"
-				@action="error || !villages.length ? retryLoad() : openVillageList()"
+				:empty="!loading && !error && !displayItems.length"
+				:retrying="retrying"
+				@retry="retryLoad()"
 			/>
-			<template v-if="!loading && !error">
-				<VillageCard
-					v-for="item in featured"
+
+			<view v-if="!loading && !error && displayItems.length" class="discovery-village-list">
+				<HomeDiscoveryCard
+					v-for="(item, index) in displayItems"
 					:key="item.village.id"
+					class="discovery-village-item"
+					:class="index < 4 ? 'motion-card-enter' : ''"
+					:style="index < 4 ? { '--motion-stagger': `${index * 45}ms` } : undefined"
 					:village="item.village"
-					:recommendation="item.recommendation"
-					presentation="reference-discover"
+					:saved="isSaved(item.village.id)"
+					:favorite-busy="isFavoriteBusy(item.village.id)"
+					@open="openVillage(item.village.id)"
+					@favorite="toggleFavorite(item.village.id)"
 				/>
-			</template>
+				<view v-if="hasMoreVillages" class="discovery-load-more">
+					<button
+						class="discovery-load-more-btn"
+						:class="{ 'is-loading': loadingMore }"
+						:loading="loadingMore"
+						:disabled="loadingMore"
+						@click="loadMoreVillages"
+					>
+						{{ loadingMore ? '正在加载…' : '加载更多乡村' }}
+					</button>
+				</view>
+			</view>
 		</view>
+
+		<AiAssistantFab :scroll-signal="scrollSignal" @open="openAiAssistant" />
 	</view>
 </template>
+
 <style scoped lang="scss">
 .discovery-page {
 	max-width: 750rpx;
 	min-height: 100vh;
 	margin: 0 auto;
-	background: #f9f8ef;
-	color: #193e2b;
+	background: #f7f8f9;
+	color: #1d2129;
 }
+
 .discovery-body {
-	padding: 0 40rpx 32rpx;
-	padding-bottom: calc(32rpx + env(safe-area-inset-bottom));
+	padding: 0 32rpx 48rpx;
+	padding-bottom: calc(48rpx + env(safe-area-inset-bottom));
 }
+
 .discovery-categories {
 	display: flex;
 	justify-content: space-between;
-	padding-top: 48rpx;
-	margin: 0 -8rpx;
+	gap: 16rpx;
+	margin-top: 26rpx;
 }
+
 .discovery-category {
 	flex: 1;
 	min-width: 0;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 16rpx;
-	padding: 0;
+	gap: 12rpx;
+	padding: 4rpx 0;
 	margin: 0;
 	background: transparent;
-	color: #253b2b;
-	line-height: 40rpx;
-	font-size: 28rpx;
-	border-radius: 0;
+	color: #1a241e;
+	line-height: 1.35;
+	white-space: nowrap;
+	transition: transform var(--dur-fast, 150ms) var(--ease-out-expo, cubic-bezier(0.22, 1, 0.36, 1));
 }
+
+.discovery-category:active {
+	transform: scale(0.96);
+}
+
 .discovery-category::after {
 	border: 0;
 }
-.discovery-category-circle {
+
+.discovery-reveal-1 {
+	animation: discoverySoftEnter 240ms var(--ease-out-expo, cubic-bezier(0.22, 1, 0.36, 1)) 40ms both;
+}
+
+@keyframes discoverySoftEnter {
+	from {
+		opacity: 0;
+		transform: translate3d(0, 16rpx, 0);
+	}
+	to {
+		opacity: 1;
+		transform: translate3d(0, 0, 0);
+	}
+}
+
+.discovery-load-more {
+	display: flex;
+	justify-content: center;
+	padding: 24rpx 0 16rpx;
+}
+
+.discovery-load-more-btn {
+	margin: 0;
+	padding: 0 48rpx;
+	height: 80rpx;
+	min-width: 280rpx;
+	border-radius: 999rpx;
+	border: 1rpx solid #d4e2d9;
+	background: #eef5f0;
+	color: #1e4d36;
+	font-size: 26rpx;
+	font-weight: 600;
+	line-height: 1;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	transition:
+		transform var(--dur-fast, 150ms) var(--ease-out-expo, cubic-bezier(0.22, 1, 0.36, 1)),
+		background-color var(--dur-fast, 150ms) ease,
+		opacity var(--dur-fast, 150ms) ease;
+}
+.discovery-load-more-btn:active {
+	transform: scale(0.97);
+	background: #e4efe8;
+}
+.discovery-load-more-btn.is-loading {
+	opacity: 0.72;
+}
+
+.discovery-load-more-btn::after {
+	border: 0;
+}
+
+.discovery-category-icon {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: 112rpx;
-	height: 112rpx;
-	background: #e6edd9;
+	width: 92rpx;
+	height: 92rpx;
+	border: 0;
 	border-radius: 50%;
+	background: #ffffff;
+	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
 }
-.discovery-category-circle image {
+
+.discovery-category-icon-img {
+	display: block;
 	width: 52rpx;
 	height: 52rpx;
 }
-.category-family {
-	background: #f5eacd;
-}
-.category-basket {
-	background: #f0e3ac;
-}
-.discovery-section-heading {
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
-	gap: 16rpx;
-	margin: 60rpx 8rpx 32rpx;
-	min-height: 56rpx;
-}
-.discovery-section-heading > text {
-	font-family: 'Songti SC', 'STSong', 'SimSun', serif;
-	font-size: 44rpx;
-	font-weight: 600;
-	line-height: 1.3;
-}
-.discovery-section-heading button {
-	background: transparent;
-	color: #2d4e35;
-	font-size: 28rpx;
-	line-height: 1.5;
-	padding: 12rpx 0;
-	margin: -12rpx 0;
-	min-height: 80rpx;
-	flex-shrink: 0;
-	border-radius: 0;
-}
-.discovery-section-heading button::after {
-	border: 0;
-}
-.discovery-warning {
-	margin-top: 24rpx;
-	padding: 16rpx;
-	color: #805b26;
-	background: #f7efdd;
-	border-radius: 12rpx;
+
+.discovery-category-label {
+	max-width: 100%;
 	font-size: 24rpx;
-	overflow-wrap: anywhere;
+	font-weight: 500;
+	line-height: 1.35;
+	letter-spacing: 0.02em;
+	color: #1d2129;
+}
+
+.discovery-section-heading {
+	margin: 28rpx 0 22rpx;
+}
+
+.discovery-demo-notice {
+	margin-top: 24rpx;
+}
+
+.discovery-village-list {
+	display: flex;
+	flex-direction: column;
+	gap: 32rpx;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.discovery-reveal-1 {
+		animation: none !important;
+	}
+	.discovery-category,
+	.discovery-load-more-btn {
+		transition: none !important;
+	}
 }
 </style>

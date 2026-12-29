@@ -1,23 +1,27 @@
-// 11R：375px 设计宽度下 2rpx = 1px；主网格 8px，半步 4px。
+@use 'sass:map';
+@use './design-system.tokens' as ds;
+
+// 11R 向后兼容桥接层：核心色值与 RUI design-system.tokens 同源，消除新旧页面视觉漂移。
 // 只定义变量，不输出 CSS，可在 scoped SCSS 与 uni.scss 中安全复用。
-$color-primary: #24563e;
-$color-primary-pressed: #1c4431;
-$color-sage: #78916f;
-$color-page: #f7f7ef;
-$color-surface: #fffef9;
+$color-primary: ds.rui-color(brand);
+$color-primary-pressed: ds.rui-color(pressed);
+$color-sage: ds.rui-color(secondary);
+$color-page: #f7f8f9;
+$color-surface: #ffffff;
 $color-surface-white: #ffffff;
-$color-surface-soft: #eef2e5;
-$color-text: #263b30;
-$color-text-secondary: #626e63;
-$color-text-muted: #737c70;
-$color-border: #e3e7dc;
+$color-surface-soft: #f2f3f5;
+$color-accent-soft: ds.rui-color(accent);
+$color-text: #1d2129;
+$color-text-secondary: #4e5969;
+$color-text-muted: #86909c;
+$color-border: #f0f1f3;
 $color-gold: #a48038;
-$color-warning: #805b26;
+$color-warning: ds.rui-color(warning);
 $color-warning-bg: #f7efdd;
-$color-error: #a24b4b;
+$color-error: ds.rui-color(error);
 $color-error-bg: #faefeb;
-$color-disabled: #e4e8de;
-$color-placeholder: #e9eee2;
+$color-disabled: ds.rui-color(disabled-background);
+$color-placeholder: #f2f3f5;
 // 与现有 location.ts / 地图图例保持一致。仅映射返回等级，不参与判级。
 $eco-excellent: #315d44;
 $eco-good: #71914e;
@@ -26,7 +30,7 @@ $eco-poor: #ac6951;
 $eco-bad: #a24b4b;
 $eco-missing: #8c9488;
 
-$font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+$font-family: ds.$rui-font-family;
 $font-title: 48rpx;
 $font-section: 36rpx;
 $font-card: 32rpx;
@@ -52,6 +56,6 @@ $radius-card: 24rpx;
 $radius-hero: 32rpx;
 $radius-round: 50%;
 $border: 1rpx solid $color-border;
-$shadow-floating: 0 4rpx 16rpx rgba(38, 59, 48, 0.06);
+$shadow-floating: map.get(ds.$rui-shadows, card);
 $control-height: 88rpx;
 $page-gutter: $space-2;

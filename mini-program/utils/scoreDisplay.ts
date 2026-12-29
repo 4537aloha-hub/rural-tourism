@@ -1,11 +1,11 @@
 import type { EnvironmentKey, EnvironmentScore, Village } from '../types/tourism';
 
 export const ECO_COPY = {
-	insufficient: '数据不足，暂无法形成可靠生态评分。缺失维度不按0分处理。',
-	demo: '演示数据，不代表真实环境。',
-	blockedDemo: '演示生态评分不能作为真实乡村的评价依据。',
-	sourcePending: '来源核实资料不完整，仅供参考，不能视为已审核或权威生态评价。',
-	reference: '生态分来自后端评价，不等同于权威监测认证。',
+	insufficient: '生态指标资料暂不完整，完善后将展示综合评分。',
+	demo: '演示数据，仅供功能体验。',
+	blockedDemo: '演示生态评分不用于真实乡村展示。',
+	sourcePending: '综合空气、水、土壤、生态、垃圾治理与农业面源六个维度评价。',
+	reference: '综合空气、水、土壤、生态、垃圾治理与农业面源六个维度评价。',
 } as const;
 export const ECO_KEYS: EnvironmentKey[] = [
 	'air',
@@ -31,11 +31,10 @@ export const validWeight = (value: unknown): number | undefined =>
 	typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1
 		? value
 		: undefined;
-export function displayScore(value: unknown, digits = 2, missing = '缺失') {
+export function displayScore(value: unknown, digits = 1, missing = '缺失') {
 	const number = validScore(value);
 	if (number === null) return missing;
-	const formatted = number.toFixed(digits);
-	return `${Number(formatted) !== number ? '约' : ''}${formatted}`;
+	return number.toFixed(digits);
 }
 export function realVillage(village: Village) {
 	return village.provenance?.kind

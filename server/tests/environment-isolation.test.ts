@@ -23,6 +23,10 @@ function fixture() {
       garbage_score REAL,agriculture_score REAL);
     CREATE TABLE village_tags(village_id INTEGER,tag_id INTEGER);
     CREATE TABLE tourism_resource_scores(village_id INTEGER);
+    CREATE TABLE recommendation_runs(id INTEGER PRIMARY KEY,user_id INTEGER,input_snapshot TEXT,
+      meta_snapshot TEXT,created_at TEXT);
+    CREATE TABLE recommendations(run_id INTEGER,village_id INTEGER,rank_position INTEGER,
+      result_snapshot TEXT,village_snapshot TEXT);
   `);
   const village = memory.prepare('INSERT INTO villages(id,source_type,data_provenance) VALUES(?,?,?)');
   village.run(11, 'manual', '{"kind":"real"}');
@@ -104,5 +108,53 @@ test('既有演示乡村和明确标记演示的乡村仍能读取演示评分�
     const candidates = await new RecommendationRepository(pool).candidates(pool);
     assert.equal(candidates.find((item) => item.id === 1)!.environment.totalScore, 90);
     assert.equal(candidates.find((item) => item.id === 2)!.environment.totalScore, 90);
+  } finally { memory.close(); }
+});
+
+test('正式查询按来源元数据隔离乡村，明确real优先于旧demo标记且不删除行', async () => {
+  const { memory, pool } = fixture();
+  try {
+    const production = new TourismRepository(pool, false);
+    Object.assign(production, { mapVillage: async (row: { id: number }) => ({ id: row.id }) });
+    const listed = await production.list({ page: 1, pageSize: 20, keyword: '' });
+    assert.deepEqual(listed.items.map((item) => item.id), [11, 12, 13]);
+
+    const candidates = await new RecommendationRepository(pool, false).candidates(pool);
+    assert.deepEqual(candidates.map((item) => item.id), [11, 12, 13]);
+    assert.equal(memory.prepare('SELECT COUNT(*) AS total FROM villages').get()!.total, 5);
+  } finally { memory.close(); }
+});
+
+test('正式详情拒绝显式demo乡村，但开发选项仍保留原有模拟记录访问', async () => {
+  const { memory, pool } = fixture();
+  try {
+    await assert.rejects(new TourismRepository(pool, false).village(1), { status: 404 });
+    const demo = new TourismRepository(pool, true);
+    Object.assign(demo, { mapVillage: async (row: { id: number }) => ({ id: row.id }) });
+    const visible = await demo.village(1);
+    assert.equal(visible.id, 1);
+  } finally { memory.close(); }
+});
+
+test('正式推荐历史和详情过滤演示快照但保留数据库记录', async () => {
+  const { memory, pool } = fixture();
+  try {
+    memory.exec(`
+      INSERT INTO recommendation_runs VALUES
+        (1,7,'{}','{}','2026-11-01 00:00:00.000'),
+        (2,7,'{}','{}','2026-11-02 00:00:00.000');
+      INSERT INTO recommendations VALUES
+        (1,1,1,'{"villageId":1}','{"id":1,"name":"演示乡村"}'),
+        (2,1,1,'{"villageId":1}','{"id":1,"name":"演示乡村"}'),
+        (2,11,2,'{"villageId":11}','{"id":11,"name":"真实乡村"}');
+    `);
+    const strict = new RecommendationRepository(pool, false);
+    const history = await strict.history(7, { page: 1, pageSize: 10 });
+    assert.equal(history.total, 1);
+    assert.equal(history.items.length, 1);
+    assert.deepEqual(history.items[0]?.items, [{ villageId: 11 }]);
+    assert.deepEqual(history.items[0]?.villages, [{ id: 11, name: '真实乡村' }]);
+    assert.deepEqual((await strict.detail(7, 1)).items, []);
+    assert.equal(memory.prepare('SELECT COUNT(*) AS total FROM recommendations').get()!.total, 3);
   } finally { memory.close(); }
 });

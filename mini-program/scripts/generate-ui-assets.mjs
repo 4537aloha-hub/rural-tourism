@@ -1,4 +1,4 @@
-// 原创几何图标，无第三方素材/字体；Node 内置模块生成小程序可用的透明 PNG。
+// 原创几何图标与自然风景占位，无第三方素材/字体；Node 内置模块生成小程序 PNG。
 // node mini-program/scripts/generate-ui-assets.mjs [--preview]
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -234,33 +234,61 @@ for (const active of [false, true])
 		images.push(pixels);
 	}
 const placeholder = [
-	stroke(
+	fill(
 		[
-			[3, 4],
-			[27, 4],
-			[27, 20],
-			[3, 20],
-			[3, 4],
+			[0, 0],
+			[140, 0],
+			[140, 70],
+			[0, 70],
 		],
-		token('color-sage'),
-		1.2,
+		'#e8eee3',
 	),
-	circle(20.5, 8.5, 1.8, token('color-sage'), 1.1),
-	stroke(
+	circle(111, 15, 6.2, token('color-accent-soft')),
+	fill(
 		[
-			[3.5, 17],
-			[10, 10],
-			[16, 16],
-			[20, 12],
-			[26.5, 18],
+			[0, 47],
+			[23, 27],
+			[43, 43],
+			[67, 15],
+			[92, 43],
+			[113, 24],
+			[140, 46],
+			[140, 70],
+			[0, 70],
 		],
-		token('color-sage'),
-		1.2,
+		'#c4d1ba',
+	),
+	fill(
+		[
+			[0, 53],
+			[25, 40],
+			[47, 51],
+			[68, 34],
+			[94, 54],
+			[117, 39],
+			[140, 52],
+			[140, 70],
+			[0, 70],
+		],
+		'#aabd9f',
+	),
+	fill(
+		[
+			[0, 62],
+			[34, 54],
+			[60, 64],
+			[90, 53],
+			[118, 64],
+			[140, 57],
+			[140, 70],
+			[0, 70],
+		],
+		'#91a987',
 	),
 ];
 writeFileSync(
-	new URL('static/images/village-placeholder.png', root),
-	png(120, 96, raster(120, 96, placeholder, 4)),
+	new URL('static/images/village-landscape-placeholder.png', root),
+	png(420, 210, raster(420, 210, placeholder, 3)),
 );
 if (process.argv.includes('--preview')) {
 	const preview = Buffer.alloc(384 * 176 * 4);

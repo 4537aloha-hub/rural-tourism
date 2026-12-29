@@ -32,14 +32,14 @@ test('完整演示评分复用后端六维结果，标明demo，不重新计算�
 	village.environment.totalScore = 61.25;
 	const result = environmentView(village, village.environment);
 	assert.equal(result.total, 61.25);
-	assert.equal(result.totalText, '61.25 / 100');
+	assert.equal(result.totalText, '61.3 / 100');
 	assert.equal(result.badge, '演示数据');
 	assert.equal(result.rows.length, 6);
 	assert.deepEqual(
 		result.rows.map((row) => row.score),
 		Object.values(before.environment.scores),
 	);
-	assert.match(result.notice, /不代表真实环境/);
+	assert.match(result.notice, /演示数据/);
 });
 
 test('真实乡村不足和部分缺失不显示等级、零分或演示替代', () => {
@@ -55,7 +55,7 @@ test('真实乡村不足和部分缺失不显示等级、零分或演示替代',
 	village.environment.scores.water = 0;
 	const missing = environmentView(village, village.environment);
 	assert.equal(missing.level, '');
-	assert.match(missing.notice, /暂无法形成可靠生态评分/);
+	assert.match(missing.notice, /生态指标资料暂不完整/);
 	assert.equal(missing.rows[0]!.score, null);
 	assert.equal(missing.rows[1]!.score, 0);
 	assert.match(missing.missing, /空气/);

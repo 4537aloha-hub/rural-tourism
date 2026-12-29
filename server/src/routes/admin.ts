@@ -3,6 +3,25 @@ import { authenticated, administrator, systemAdministrator } from '../middleware
 import type { AuthService } from '../services/auth.js';
 import type { TourismRepository } from '../repositories/tourism.js';
 import { AdminRepository } from '../repositories/admin.js';
+import { IngestionRepository } from '../repositories/ingestion.js';
+import { CorrectionRepository } from '../repositories/correction.js';
+import {
+  listCorrectionsQuerySchema,
+  handleCorrectionSchema,
+} from '../validators/correction.js';
+import {
+  nationalKeyVillageSeeds,
+  toNationalKeyVillagesCsv,
+  MCT_FIRST_BATCH_TITLE,
+  MCT_FIRST_BATCH_REF,
+  MCT_FIRST_BATCH_URL,
+  MCT_FIRST_BATCH_PUBLISHED_ON,
+} from '../data/nationalKeyVillages.js';
+import {
+  ingestionRequestSchema,
+  geoEnrichRequestSchema,
+  resolveIngestionSeeds,
+} from '../validators/ingestion.js';
 import {
   adminListSchema,
   villageFormSchema,
@@ -18,11 +37,70 @@ import {
   DEFAULT_RECOMMENDATION_WEIGHTS,
   RECOMMENDATION_RULE_VERSION,
 } from '../config/recommendation.js';
-export function adminRoutes(tourism: TourismRepository, auth: AuthService) {
+export function adminRoutes(
+  tourism: TourismRepository,
+  auth: AuthService,
+  options: { tencentMapKey?: string } = {},
+) {
   const router = Router(),
-    repository = new AdminRepository(tourism);
+    repository = new AdminRepository(tourism),
+    ingestion = new IngestionRepository(tourism, options.tencentMapKey ?? ''),
+    corrections = new CorrectionRepository(tourism);
   const success = (data: unknown) => ({ code: 0, message: 'success', data });
   router.use(authenticated(auth), administrator);
+  router.get('/ingestion/presets', systemAdministrator, (_req, res) => {
+    const provinces = [...new Set(nationalKeyVillageSeeds.map((seed) => seed.province))];
+    res.json(
+      success({
+        tencentMapConfigured: ingestion.tencentMapConfigured,
+        presets: [
+          {
+            id: 'national-31',
+            title: '第一批全国乡村旅游重点村（31省代表名录）',
+            sourceTitle: MCT_FIRST_BATCH_TITLE,
+            materialRef: MCT_FIRST_BATCH_REF,
+            sourceUrl: MCT_FIRST_BATCH_URL,
+            publishedOn: MCT_FIRST_BATCH_PUBLISHED_ON,
+            totalCount: nationalKeyVillageSeeds.length,
+            provinces,
+            items: nationalKeyVillageSeeds.map((seed) => ({
+              identityKey: seed.identityKey,
+              province: seed.province,
+              name: seed.form.name,
+              subtitle: seed.form.subtitle,
+              address: seed.form.address,
+              batch: seed.batch,
+            })),
+          },
+        ],
+        sampleCsv: toNationalKeyVillagesCsv(nationalKeyVillageSeeds.slice(0, 6)),
+      }),
+    );
+  });
+  router.post('/ingestion/preview', systemAdministrator, async (req, res) => {
+    const request = ingestionRequestSchema.parse(req.body);
+    const seeds = resolveIngestionSeeds(request);
+    res.json(success(await ingestion.previewImport(seeds)));
+  });
+  router.post('/ingestion/apply', systemAdministrator, async (req, res) => {
+    const request = ingestionRequestSchema.parse(req.body);
+    const seeds = resolveIngestionSeeds(request);
+    res.json(success(await ingestion.applyImport(req.actor!.id, seeds)));
+  });
+  router.post('/villages/:id/enrich-geo', async (req, res) => {
+    const villageId = pathId.parse(req.params.id);
+    const payload = geoEnrichRequestSchema.parse(req.body ?? {});
+    res.json(success(await ingestion.enrichVillageGeo(req.actor!.id, villageId, payload)));
+  });
+  router.get('/corrections', async (req, res) => {
+    const query = listCorrectionsQuerySchema.parse(req.query);
+    res.json(success(await corrections.listForAdmin(req.actor!.id, query)));
+  });
+  router.put('/corrections/:correctionId', async (req, res) => {
+    const correctionId = pathId.parse(req.params.correctionId);
+    const input = handleCorrectionSchema.parse(req.body);
+    res.json(success(await corrections.handle(req.actor!.id, correctionId, input)));
+  });
   router.get('/villages/:id/source-reviews', async (req, res) =>
     res.json(success(await repository.sourceReviews(req.actor!.id, pathId.parse(req.params.id)))),
   );

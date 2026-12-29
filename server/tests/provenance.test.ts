@@ -147,6 +147,19 @@ test('来源保存与审计同事务，审计失败回滚；资源父乡村由�
 });
 test('来源严格校验，禁止凭证链接、伪造审核/身份及虚构核实日期', () => {
   assert.ok(provenanceSchema.safeParse(input()).success);
+  const fieldEvidence = {
+    fieldPath: 'address',
+    verificationStatus: 'verified',
+    verifiedOn: '2026-10-02',
+    sourceIndexes: [0],
+    reviewStatus: 'pending',
+    reviewedOn: null,
+    updatedOn: '2026-10-02',
+    note: '来源明确支持行政归属',
+  };
+  assert.ok(provenanceSchema.safeParse({ ...input(), identityKey: 'zhejiang-test-village', fieldEvidence: [fieldEvidence] }).success);
+  assert.equal(provenanceSchema.safeParse({ ...input(), fieldEvidence: [{ ...fieldEvidence, sourceIndexes: [1] }] }).success, false);
+  assert.equal(provenanceSchema.safeParse({ ...input(), fieldEvidence: [{ ...fieldEvidence, verificationStatus: 'unverified' }] }).success, false);
   for (const change of [
     { sources: [] },
     { verifiedOn: '2099-01-01' },
@@ -183,11 +196,26 @@ test('旧数据保持无来源元数据，核实记录与资料审核不混淆',
 });
 test('编辑内容自动使核实记录失效，不修改历史JSON', () => {
   const row = { id: 1, name: '测试', price: 50 };
-  const stored = { ...row, data_provenance: { ...input(), contentHash: contentHash(row) } };
+  const detailedInput = {
+    ...input(),
+    fieldEvidence: [{
+      fieldPath: 'name',
+      verificationStatus: 'verified' as const,
+      verifiedOn: '2026-10-02',
+      sourceIndexes: [0],
+      reviewStatus: 'approved' as const,
+      reviewedOn: '2026-10-02',
+      updatedOn: '2026-10-02',
+      note: '已核验名称',
+    }],
+  };
+  const stored = { ...row, data_provenance: { ...detailedInput, contentHash: contentHash(row) } };
   const before = structuredClone(stored);
   const changed = publicProvenance({ ...stored, price: 60 });
   assert.equal(changed?.verificationStatus, 'needs-reverification');
   assert.equal(changed?.verifiedOn, null);
+  assert.equal(changed?.fieldEvidence?.[0]?.verificationStatus, 'unverified');
+  assert.equal(changed?.fieldEvidence?.[0]?.reviewStatus, 'pending');
   assert.deepEqual(stored, before);
   assert.notEqual(provenanceVersion(stored), provenanceVersion({ ...stored, price: 60 }));
 });

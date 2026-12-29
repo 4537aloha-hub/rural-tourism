@@ -145,9 +145,7 @@ export function environmentView(village: Village, record: EnvironmentScore) {
 				? '演示数据'
 				: ecology.score === null
 					? '数据不足'
-					: sourcePending
-						? '来源待核实'
-						: '项目参考评价',
+					: record.level?.trim() || '生态评价',
 		notice: blocked
 			? ECO_COPY.blockedDemo
 			: ecology.score === null

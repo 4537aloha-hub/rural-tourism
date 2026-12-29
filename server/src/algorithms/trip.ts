@@ -2,8 +2,7 @@ import type { Village, Recommendation } from '../types/tourism.js';
 import type { Activity, TripDay, TripPreview } from '../types/travel.js';
 import { tripInputSchema, type TripInput } from '../validators/travel.js';
 export const TRIP_RULE_VERSION = 'trip-budget-greedy-v1';
-export const TRIP_NOTICE =
-  '规则生成的参考行程，不是最优路线或预订。费用按乡村人均参考费用×人数估算，交通、额外活动和实际开放情况须另行核实。';
+export const TRIP_NOTICE = '行程与费用仅供参考';
 export function calculateTrip(
   villages: Village[],
   recommendations: Recommendation[],
@@ -99,28 +98,35 @@ export function calculateTrip(
         a.endDate >= dateText,
     );
     const schedule = [
-      { time: '09:30', title: `探索${v.name}`, description: '自行安排交通，到达时间仅为参考。' },
+      {
+        time: '09:30',
+        title: `抵达${v.name}`,
+        description: `抵达${v.name}，开启古村漫步与田园慢时光。`,
+      },
       {
         time: '11:00',
-        title: v.scenicSpots[0]?.name ?? '乡村漫步',
-        description: v.scenicSpots[0]?.description ?? '根据当地实际情况选择游览内容。',
+        title: v.scenicSpots[0]?.name ?? '古村漫步',
+        description: v.scenicSpots[0]?.description ?? '探访古建筑与特色街巷，感受当地人文风貌。',
       },
       {
         time: '12:30',
         title: v.foods[0]?.name ?? '乡土午餐',
-        description: '餐饮资料为参考，请自行确认营业与价格。',
+        description: '品尝当地农家风味与时令乡土菜肴。',
       },
       {
         time: '14:00',
-        title: activity?.title ?? v.scenicSpots[1]?.name ?? '自由探索',
+        title: activity?.title ?? v.scenicSpots[1]?.name ?? '午后悠游',
         description: activity
-          ? '活动日期匹配，是否举办、费用和名额须向主办方核实。'
-          : '根据体力与天气调整，不保证开放或通行。',
+          ? '参与当季村落特色体验，感受地道乡野风情。'
+          : '沿着村落小径自在漫步，欣赏山水田园风光。',
       },
       {
         time: '17:30',
-        title: day < input.days ? (v.homestays[0]?.name ?? '自行安排住宿') : '返程或自由安排',
-        description: '自行核实住宿或返程交通；本系统不提供预订。',
+        title: day < input.days ? (v.homestays[0]?.name ?? '入住特色民宿') : '返程休整',
+        description:
+          day < input.days
+            ? '入住村落特色民宿，静享宁静乡野夜色。'
+            : '整理行囊与旅途回忆，悠然踏上归途。',
       },
     ];
     days.push({

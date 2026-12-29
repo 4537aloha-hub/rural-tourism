@@ -1,4 +1,5 @@
 import express, { type ErrorRequestHandler } from 'express';
+import { resolve } from 'node:path';
 import cors from 'cors';
 import type { ApiResponse } from './types/http.js';
 import type { Pool } from 'mysql2/promise';
@@ -6,6 +7,12 @@ import { ZodError } from 'zod';
 import { TourismRepository } from './repositories/tourism.js';
 import { AuthService } from './services/auth.js';
 import { apiRoutes } from './routes/api.js';
+import { aiRoutes } from './routes/ai.js';
+import {
+  AgentFlowService,
+  type AgentFlowConfig,
+  type AgentFlowServiceOptions,
+} from './services/agentFlow.js';
 import { HttpError } from './utils/errors.js';
 import type { WechatIdentityProvider } from './services/wechat.js';
 import { assertRequiredSchema } from './config/schema.js';
@@ -17,8 +24,13 @@ interface AppOptions {
   database?: Pool;
   jwtSecret?: string;
   demoAuthEnabled?: boolean;
+  demoDataEnabled?: boolean;
+  ecoExperienceDemoEnabled?: boolean;
   wechatProvider?: WechatIdentityProvider;
   trustProxyLoopback?: boolean;
+  tencentMapKey?: string;
+  agentFlow?: Partial<AgentFlowConfig>;
+  agentFlowOptions?: AgentFlowServiceOptions;
 }
 
 export function createApp({
@@ -27,8 +39,13 @@ export function createApp({
   database,
   jwtSecret = '',
   demoAuthEnabled = false,
+  demoDataEnabled = false,
+  ecoExperienceDemoEnabled = false,
   wechatProvider,
   trustProxyLoopback = false,
+  tencentMapKey = '',
+  agentFlow,
+  agentFlowOptions,
 }: AppOptions = {}) {
   if (database && jwtSecret.length < 32)
     throw new Error('JWT_SECRET must contain at least 32 characters');
@@ -48,6 +65,20 @@ export function createApp({
     }),
   );
   app.use(express.json({ limit: '100kb' }));
+  app.use(
+    '/api/uploads/avatars',
+    express.static(resolve(process.cwd(), 'uploads/avatars'), {
+      maxAge: '7d',
+      fallthrough: true,
+    }),
+  );
+  app.use(
+    '/api/uploads/villages',
+    express.static(resolve(process.cwd(), 'uploads/villages'), {
+      maxAge: '30d',
+      fallthrough: true,
+    }),
+  );
   app.get('/api/health', async (_req, res) => {
     let state = 'not-configured';
     if (database) {
@@ -79,13 +110,16 @@ export function createApp({
         .json({ code: 50300, message: 'Database unavailable or migrations missing', data: null });
     }
   });
+  const agentFlowService = new AgentFlowService(agentFlow, agentFlowOptions);
+  app.use('/api', aiRoutes(agentFlowService));
   if (database) {
-    const repository = new TourismRepository(database);
+    const repository = new TourismRepository(database, demoDataEnabled);
     app.use(
       '/api',
       apiRoutes(
         repository,
         new AuthService(repository, jwtSecret, demoAuthEnabled, wechatProvider),
+        { ecoExperienceDemoEnabled, tencentMapKey },
       ),
     );
   }

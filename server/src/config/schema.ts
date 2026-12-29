@@ -11,6 +11,7 @@ export const REQUIRED_MIGRATIONS = [
   '010_wechat_identity.sql',
   '011_data_provenance.sql',
   '012_nullable_village_fields.sql',
+  '013_recommendation_soft_delete.sql',
 ] as const;
 import type { Pool, RowDataPacket } from 'mysql2/promise';
 
@@ -35,7 +36,8 @@ export async function assertRequiredSchema(database: Pool) {
      COLUMN_TYPE AS columnType,IS_NULLABLE AS nullable FROM information_schema.COLUMNS
      WHERE TABLE_SCHEMA=DATABASE() AND
      ((TABLE_NAME IN ('villages','scenic_spots','homestays','foods','activities') AND COLUMN_NAME='data_provenance')
-      OR (TABLE_NAME='villages' AND COLUMN_NAME IN ('longitude','latitude','average_cost')))`,
+      OR (TABLE_NAME='villages' AND COLUMN_NAME IN ('longitude','latitude','average_cost'))
+      OR (TABLE_NAME='recommendation_runs' AND COLUMN_NAME IN ('status','deleted_at')))`,
   );
   for (const [table] of provenanceChecks) {
     const field = columns.find(
@@ -55,6 +57,14 @@ export async function assertRequiredSchema(database: Pool) {
     )
       throw new Error('Required nullable village fields missing');
   }
+  const runStatus = columns.find(
+    (column) => column.tableName === 'recommendation_runs' && column.columnName === 'status',
+  );
+  const runDeletedAt = columns.find(
+    (column) => column.tableName === 'recommendation_runs' && column.columnName === 'deleted_at',
+  );
+  if (!runStatus || !runDeletedAt || runDeletedAt.nullable !== 'YES')
+    throw new Error('Required recommendation soft-delete fields missing');
   const [checks] = await database.query<RowDataPacket[]>(
     `SELECT TABLE_NAME AS tableName,CONSTRAINT_NAME AS name,ENFORCED AS enforced
      FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=DATABASE() AND CONSTRAINT_TYPE='CHECK'

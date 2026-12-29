@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import DemoNotice from '../../components/DemoNotice.vue';
-import DataProvenance from '../../components/DataProvenance.vue';
+import DataProvenance from '../components/DataProvenance.vue';
 import FeedbackState from '../../components/FeedbackState.vue';
 import ContentImage from '../../components/ContentImage.vue';
 import { imageLabel } from '../../utils/provenance';
+import { villageLocationText } from '../../utils/villageData';
 import { travelApi } from '../../api/travel';
 import { tourismApi } from '../../api/tourism';
 import { openVillage } from '../../utils/navigation';
@@ -18,6 +19,20 @@ let kind = '',
 	id = 0,
 	index = 0,
 	resourceId = 0;
+const priceDisplay = computed(() => {
+	if (!resource.value || !village.value) return '暂无价格信息';
+	if (
+		resource.value.provenance?.kind === 'demo' ||
+		village.value.provenance?.kind === 'demo' ||
+		village.value.sourceType === 'demo'
+	)
+		return '演示数据';
+	return resource.value.price > 0 ? `¥${resource.value.price}` : '免费开放';
+});
+const openingDisplay = computed(() => {
+	if (!village.value?.openingHours?.trim()) return '';
+	return `开放时间：${village.value.openingHours.trim()}`;
+});
 async function load() {
 	loading.value = true;
 	error.value = '';
@@ -43,7 +58,7 @@ onLoad((q) => {
 	<view class="page"
 		><DemoNotice /><FeedbackState :loading="loading" :error="error" @action="load" /><template
 			v-if="!loading && !error && resource && village"
-			><text class="eyebrow">COUNTRYSIDE DETAILS</text
+			><text class="eyebrow">资源详情</text
 			><text class="page-title">{{ resource.name }}</text
 			><text class="page-subtitle"
 				>{{ village.name }} ·
@@ -53,21 +68,14 @@ onLoad((q) => {
 			><ContentImage
 				:src="village.cover"
 				class="cover"
-				:label="`${village.name}乡村封面（非资源专属照片）`"
+				:label="`${village.name}乡村封面`"
 				:lazy="false"
-			/><text class="muted block"
-				>所属乡村封面，并非本资源专属照片；{{
-					village.cover ? imageLabel(village.provenance, village.sourceType) : '暂无图片'
-				}}</text
-			><view class="panel"
-				><text class="section-title">{{
-					resource.price === 0 ? '免费' : `¥${resource.price}`
-				}}</text
-				><text class="muted block">{{ resource.unit }} · 参考费用</text
+			/><view class="panel"
+				><text class="section-title">{{ priceDisplay }}</text
+				><text v-if="resource.unit" class="muted block">{{ resource.unit }}</text
 				><text class="copy">{{ resource.description }}</text
-				><text class="muted block">地址：{{ village.address }}</text
-				><text class="muted block"
-					>开放参考：{{ village.openingHours }}。出行前请核实实际价格和营业情况。</text
+				><text v-if="villageLocationText(village)" class="muted block">地址：{{ villageLocationText(village) }}</text
+				><text class="muted block">{{ openingDisplay }}</text
 				></view
 			><DataProvenance :value="resource.provenance" /><button
 				class="button secondary"

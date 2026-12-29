@@ -9,6 +9,7 @@ import type { ActivityInput, ReviewInput, TripInput } from '../validators/travel
 import { HttpError, notFound } from '../utils/errors.js';
 import { createHash } from 'node:crypto';
 import { publicProvenance, provenanceVersion } from '../services/provenance.js';
+import { demoVillagePredicate, visibleVillagePredicate } from './villageVisibility.js';
 
 type Page = { page: number; pageSize: number };
 const decode = <T>(v: unknown): T => (typeof v === 'string' ? (JSON.parse(v) as T) : (v as T));
@@ -50,20 +51,20 @@ export class TravelRepository {
     if (user?.status !== 'active') throw new HttpError(401, '身份已失效');
   }
   private async village(db: Executor, id: number) {
-    if (
-      !(
-        await rows<RowDataPacket>(
-          db,
-          "SELECT id FROM villages WHERE id=? AND status='active' FOR SHARE",
-          [id],
-        )
-      ).length
-    )
-      throw notFound();
+    await this.tourism.assertVillageAvailable(id, db, true);
+  }
+  private async assertTripVisible(db: Executor, tripId: number) {
+    if (this.tourism.includeDemoData) return;
+    const hidden = await rows<RowDataPacket>(
+      db,
+      `SELECT ts.trip_id FROM trip_stops ts JOIN villages v ON v.id=ts.village_id WHERE ts.trip_id=? AND ${demoVillagePredicate('v')} LIMIT 1`,
+      [tripId],
+    );
+    if (hidden.length) throw notFound();
   }
   async activities(villageId: number, adminId?: number, db: Executor = this.tourism.pool) {
     if (adminId !== undefined) await this.tourism.assertScope(adminId, villageId, db);
-    else await this.village(db, villageId);
+    await this.village(db, villageId);
     return {
       items: (
         await rows<RowDataPacket>(
@@ -75,6 +76,12 @@ export class TravelRepository {
     };
   }
   async activity(id: number) {
+    const visible = await rows<RowDataPacket>(
+      this.tourism.pool,
+      `SELECT a.id FROM activities a JOIN villages v ON v.id=a.village_id WHERE a.id=? AND a.status='active' AND v.status='active' AND ${visibleVillagePredicate('v', this.tourism.includeDemoData)}`,
+      [id],
+    );
+    if (!visible.length) throw notFound();
     const r = (
       await rows<RowDataPacket>(
         this.tourism.pool,
@@ -150,6 +157,7 @@ export class TravelRepository {
     });
   }
   async ownReview(userId: number, villageId: number) {
+    await this.village(this.tourism.pool, villageId);
     const r = (
       await rows<RowDataPacket>(
         this.tourism.pool,
@@ -173,6 +181,7 @@ export class TravelRepository {
   async withdrawReview(userId: number, villageId: number) {
     await transaction(this.tourism.pool, async (db) => {
       await this.user(db, userId);
+      await this.village(db, villageId);
       await db.execute(
         "UPDATE reviews SET status='withdrawn',updated_at=CURRENT_TIMESTAMP(3) WHERE user_id=? AND village_id=?",
         [userId, villageId],
@@ -225,13 +234,13 @@ export class TravelRepository {
       const total = (
         await rows<RowDataPacket>(
           db,
-          "SELECT COUNT(*) AS total FROM browsing_history WHERE user_id=? AND status='active'",
+          `SELECT COUNT(*) AS total FROM browsing_history h JOIN villages v ON v.id=h.village_id WHERE h.user_id=? AND h.status='active' AND ${visibleVillagePredicate('v', this.tourism.includeDemoData)}`,
           [userId],
         )
       )[0]!.total;
       const data = await rows<RowDataPacket>(
         db,
-        "SELECT h.*,v.status AS village_status FROM browsing_history h JOIN villages v ON v.id=h.village_id WHERE h.user_id=? AND h.status='active' ORDER BY h.viewed_at DESC,h.village_id DESC LIMIT ? OFFSET ?",
+        `SELECT h.*,v.status AS village_status FROM browsing_history h JOIN villages v ON v.id=h.village_id WHERE h.user_id=? AND h.status='active' AND ${visibleVillagePredicate('v', this.tourism.includeDemoData)} ORDER BY h.viewed_at DESC,h.village_id DESC LIMIT ? OFFSET ?`,
         [userId, page.pageSize, (page.page - 1) * page.pageSize],
       );
       return {
@@ -254,7 +263,7 @@ export class TravelRepository {
     return { cleared: true };
   }
   private async compute(db: Executor, input: TripInput) {
-    const records = new RecommendationRepository(this.tourism.pool),
+    const records = new RecommendationRepository(this.tourism.pool, this.tourism.includeDemoData),
       computed = calculateRecommendations(
         await records.candidates(db),
         await this.tourism.tags(db),
@@ -265,7 +274,7 @@ export class TravelRepository {
     const activities = (
       await rows<RowDataPacket>(
         db,
-        "SELECT a.* FROM activities a JOIN villages v ON v.id=a.village_id WHERE a.status='active' AND v.status='active' ORDER BY a.start_date,a.id",
+        `SELECT a.* FROM activities a JOIN villages v ON v.id=a.village_id WHERE a.status='active' AND v.status='active' AND ${visibleVillagePredicate('v', this.tourism.includeDemoData)} ORDER BY a.start_date,a.id`,
       )
     ).map(activity);
     return calculateTrip(villages, computed.items, activities, input);
@@ -312,13 +321,13 @@ export class TravelRepository {
       const total = (
         await rows<RowDataPacket>(
           db,
-          "SELECT COUNT(*) AS total FROM trips WHERE user_id=? AND status='active'",
+          `SELECT COUNT(*) AS total FROM trips t WHERE t.user_id=? AND t.status='active'${this.tourism.includeDemoData ? '' : ` AND NOT EXISTS (SELECT 1 FROM trip_stops ts JOIN villages v ON v.id=ts.village_id WHERE ts.trip_id=t.id AND ${demoVillagePredicate('v')})`}`,
           [userId],
         )
       )[0]!.total;
       const data = await rows<RowDataPacket>(
         db,
-        "SELECT id,created_at,plan_snapshot FROM trips WHERE user_id=? AND status='active' ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?",
+        `SELECT t.id,t.created_at,t.plan_snapshot FROM trips t WHERE t.user_id=? AND t.status='active'${this.tourism.includeDemoData ? '' : ` AND NOT EXISTS (SELECT 1 FROM trip_stops ts JOIN villages v ON v.id=ts.village_id WHERE ts.trip_id=t.id AND ${demoVillagePredicate('v')})`} ORDER BY t.created_at DESC,t.id DESC LIMIT ? OFFSET ?`,
         [userId, page.pageSize, (page.page - 1) * page.pageSize],
       );
       return {
@@ -333,6 +342,14 @@ export class TravelRepository {
     });
   }
   async trip(userId: number, id: number) {
+    if (!this.tourism.includeDemoData) {
+      const hidden = await rows<RowDataPacket>(
+        this.tourism.pool,
+        `SELECT 1 FROM trip_stops ts JOIN villages v ON v.id=ts.village_id JOIN trips t ON t.id=ts.trip_id WHERE t.id=? AND t.user_id=? AND ${demoVillagePredicate('v')} LIMIT 1`,
+        [id, userId],
+      );
+      if (hidden.length) throw notFound();
+    }
     const r = (
       await rows<RowDataPacket>(
         this.tourism.pool,

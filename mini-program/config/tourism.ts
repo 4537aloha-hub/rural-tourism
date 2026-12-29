@@ -72,6 +72,10 @@ export const BUDGET_OPTIONS = [
 export const DEMO_ORIGINS = [
 	{ label: '杭州 · 示例出发地', longitude: 120.1551, latitude: 30.2741 },
 	{ label: '湖州 · 示例出发地', longitude: 120.0868, latitude: 30.8943 },
+	{ label: '丽水 · 示例出发地', longitude: 119.9229, latitude: 28.4676 },
+	{ label: '绍兴 · 示例出发地', longitude: 120.5802, latitude: 30.0298 },
+	{ label: '嘉兴 · 示例出发地', longitude: 120.7555, latitude: 30.7461 },
+	{ label: '金华 · 示例出发地', longitude: 119.6474, latitude: 29.0791 },
 ];
 export function defaultPreferences(): Preferences {
 	return {

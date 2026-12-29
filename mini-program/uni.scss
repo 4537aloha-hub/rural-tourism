@@ -1,5 +1,6 @@
 // uni.scss 会被注入任意层级的页面；使用项目根别名，避免依赖启动目录。
 @use '@/styles/tokens.scss' as uniTheme;
+@use '@/styles/design-system.tokens.scss' as rui;
 
 // 保留 uni-app 变量契约，颜色与公共主题同源；此文件不输出 CSS。
 $uni-color-primary: uniTheme.$color-primary;

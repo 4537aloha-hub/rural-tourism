@@ -19,6 +19,10 @@ export const userApi = {
 			demoKey,
 		}),
 	profile: () => request<ApiUser>('/user/profile'),
+	updateProfile: (payload: { nickname: string; avatar?: string }) =>
+		request<ApiUser>('/user/profile', 'PUT', payload),
+	uploadAvatar: (dataUrl: string) =>
+		request<{ avatar: string; user: ApiUser }>('/user/avatar', 'POST', { dataUrl }),
 	preferences: () => request<Preferences>('/user/preferences'),
 	savePreferences: (value: Preferences) =>
 		request<Preferences>('/user/preferences', 'PUT', value),

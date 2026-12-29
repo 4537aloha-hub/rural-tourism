@@ -1,0 +1,146 @@
+@use 'sass:map';
+@use 'sass:math';
+
+// RUI-01 code-level source of truth. Keep the pack JSON as the approved reference;
+// design-system.test.ts checks these reference values against that file.
+$rui-colors: (
+	brand: #24533e,
+	secondary: #78966f,
+	accent: #f1e9d3,
+	background: #f7f8f2,
+	surface: #ffffff,
+	border: #e3e6dd,
+	text-primary: #193c2b,
+	text-secondary: #526252,
+	text-muted: #687367,
+	text-reference-muted: #727c70,
+	success: #2f6b4f,
+	warning: #7a4d00,
+	error: #a33d35,
+	disabled-background: #e7e9e3,
+	disabled-text: #687367,
+	focus: #24533e,
+	pressed: #193c2b,
+	eco-excellent: #2f6b4f,
+	eco-good: #71914e,
+	eco-fair: #b29245,
+	eco-poor: #ac6951,
+	eco-bad: #a33d35,
+);
+
+// The pack scale is in rpx. At a 375 CSS px viewport, 2rpx renders as 1 CSS px.
+// 64/80rpx extend it to the requested 32/40 CSS px steps for larger section gaps.
+$rui-spacing-rpx: (
+	8: 8rpx,
+	16: 16rpx,
+	24: 24rpx,
+	32: 32rpx,
+	40: 40rpx,
+	48: 48rpx,
+	64: 64rpx,
+	80: 80rpx,
+);
+
+$rui-font-sizes-rpx: (
+	brand-title: 56rpx,
+	page-title: 48rpx,
+	village-title: 56rpx,
+	section-title: 36rpx,
+	card-title: 32rpx,
+	body: 28rpx,
+	button: 28rpx,
+	label: 24rpx,
+	caption: 24rpx,
+	numeric: 48rpx,
+);
+
+$rui-font-weights: (
+	regular: 400,
+	medium: 500,
+	semibold: 600,
+	bold: 700,
+);
+
+$rui-line-heights: (
+	brand: 1.15,
+	compact: 1.25,
+	heading: 1.4,
+	body: 1.6,
+);
+
+$rui-letter-spacing: (
+	default: 0,
+	brand: 0.02em,
+);
+
+$rui-radii-rpx: (
+	small: 12rpx,
+	control: 16rpx,
+	button: 20rpx,
+	card: 24rpx,
+	hero: 32rpx,
+	pill: 999rpx,
+	full: 50%,
+);
+
+$rui-borders: (
+	color: map.get($rui-colors, border),
+	width: 1rpx,
+	divider-width: 1rpx,
+);
+
+$rui-shadows: (
+	card: (
+		0 6rpx 26rpx rgba(25, 60, 43, 0.055),
+		0 1rpx 4rpx rgba(25, 60, 43, 0.035),
+	),
+	floating: (
+		0 14rpx 38rpx rgba(25, 60, 43, 0.11),
+		0 3rpx 10rpx rgba(25, 60, 43, 0.05),
+	),
+);
+$rui-hairline: rgba(25, 60, 43, 0.06);
+
+$rui-icon-sizes-rpx: (
+	small: 32rpx,
+	medium: 40rpx,
+	large: 48rpx,
+);
+
+$rui-hit-target-min: 44px;
+$rui-font-family:
+	-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+	'Microsoft YaHei', sans-serif;
+$rui-ratio-widescreen: 1.7777777778;
+$rui-ratio-demo-panorama: 2.2662721893;
+
+@function rui-color($name) {
+	@return map.get($rui-colors, $name);
+}
+
+@function rui-space($step) {
+	@return map.get($rui-spacing-rpx, $step);
+}
+
+@function rui-font-size($role) {
+	@return map.get($rui-font-sizes-rpx, $role);
+}
+
+@function rui-radius($role) {
+	@return map.get($rui-radii-rpx, $role);
+}
+
+@function rui-preview-vw($rpx) {
+	// Converts uni-app rpx to the equivalent viewport width for a plain H5 preview.
+	@return math.div($rpx, 7.5rpx) * 1vw;
+}
+
+@mixin rui-safe-area-padding($edge: bottom, $base: 0px) {
+	padding-#{$edge}: calc(#{$base} + constant(safe-area-inset-#{$edge}));
+	padding-#{$edge}: calc(#{$base} + env(safe-area-inset-#{$edge}));
+}
+
+@mixin rui-focus-ring {
+	outline: 2px solid rui-color(focus);
+	outline-offset: 2px;
+}

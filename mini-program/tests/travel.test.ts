@@ -61,3 +61,44 @@ test('local demo trip obeys budget, distinct days and rejects invalid input', ()
 	assert.throws(() => validateTripInput({ ...input, peopleCount: 21 }));
 	assert.throws(() => validateTripInput({ ...input, startDate: '2026-02-30' }));
 });
+
+test('local recommendation history soft delete marks deletedAt and hides from queries', async () => {
+	const store = new Map<string, string>();
+	const host = globalThis as unknown as { uni?: unknown };
+	const previous = host.uni;
+	host.uni = {
+		getStorageSync: (key: string) => store.get(key) ?? '',
+		setStorageSync: (key: string, value: string) => store.set(key, value),
+	};
+	try {
+		const { saveLocalRecommendationRun, readTravel } = await import('../utils/travel-mock');
+		const { travelApi } = await import('../api/travel');
+		const prefs = defaultPreferences();
+		const r1 = recommendDemo(DEMO_VILLAGES.slice(0, 2), prefs, 'recommended');
+		saveLocalRecommendationRun(r1, { preferences: prefs, sort: 'recommended', limit: 10 });
+		saveLocalRecommendationRun(r1, { preferences: prefs, sort: 'recommended', limit: 10 });
+		const before = await travelApi.runs(1, true);
+		assert.equal(before.total, 2);
+		const targetId = before.items[0]!.id;
+		const res = await travelApi.deleteRun(targetId, true);
+		assert.equal(res.deleted, true);
+		assert.equal(res.deletedCount, 1);
+		const afterOne = await travelApi.runs(1, true);
+		assert.equal(afterOne.total, 1);
+		await assert.rejects(() => travelApi.run(targetId, true), /不存在/);
+		// 验证底层存储保留软删除记录（非硬删除）
+		const persisted = readTravel().runs;
+		assert.equal(persisted.length, 2);
+		const softDeleted = persisted.find((item) => item.id === targetId)!;
+		assert.equal(softDeleted.status, 'deleted');
+		assert.ok(softDeleted.deletedAt);
+		// 批量全部软删除
+		const batch = await travelApi.deleteRuns(undefined, true);
+		assert.equal(batch.deletedCount, 1);
+		const afterAll = await travelApi.runs(1, true);
+		assert.equal(afterAll.total, 0);
+		assert.equal(readTravel().runs.length, 2);
+	} finally {
+		host.uni = previous;
+	}
+});

@@ -7,11 +7,11 @@ import RecommendationExplanation from '../../components/RecommendationExplanatio
 import { travelApi } from '../../api/travel';
 import { useSessionStore } from '../../stores/session';
 import { DATA_SOURCE } from '../../api/runtime';
-import { openUser } from '../../utils/navigation';
 import { tagNames } from '../../config/tourism';
 import type { RecommendationRun } from '../../types/travel';
 import { usePageScope } from '../../utils/pageScope';
 import { isRequestCancelled } from '../../utils/requestContext';
+import { localDateTimeText } from '../../utils/dateText';
 const session = useSessionStore(),
 	record = ref<RecommendationRun | null>(null),
 	loading = ref(true),
@@ -37,8 +37,7 @@ async function load() {
 	try {
 		await session.ensureReady();
 		if (!ticket.current()) return;
-		if (DATA_SOURCE === 'api' && !session.user) throw new Error('请连接账号查看推荐记录');
-		const r = await travelApi.run(id);
+		const r = await travelApi.run(id, DATA_SOURCE === 'api' && !session.user);
 		if (ticket.current() && revision === session.authRevision) record.value = r;
 	} catch (e) {
 		if (ticket.current() && revision === session.authRevision && !isRequestCancelled(e)) {
@@ -61,18 +60,16 @@ onShow(load);
 		><DemoNotice /><FeedbackState
 			:loading="loading"
 			:error="error"
-			:action-text="DATA_SOURCE === 'api' && !session.user ? '连接账号' : '重新加载'"
-			@action="DATA_SOURCE === 'api' && !session.user ? openUser() : load()" /><template
+			:show-action="!!error"
+			:action-text="'重新加载'"
+			@action="load()" /><template
 			v-if="record && !loading && !error"
-			><text class="page-title">那一刻的推荐</text
-			><text class="page-subtitle"
-				>{{ record.createdAt.replace('T', ' ').slice(0, 19) }} ·
-				{{ record.meta.ruleVersion }}</text
+			><text class="page-title">推荐记录</text
+			><text class="page-subtitle">{{ localDateTimeText(record.createdAt) }}</text
 			><view class="panel"
 				><text class="section-title">生成时的偏好</text
 				><text class="page-subtitle"
-					>{{ tagNames(record.input.preferences.tagIds).join('、') || '未选兴趣' }} ·
-					{{
+					>{{ tagNames(record.input.preferences.tagIds).join('、') || '未选兴趣' }}，{{
 						record.input.preferences.weightMode === 'custom' ? '自定义权重' : '默认权重'
 					}}</text
 				><text class="muted"
@@ -88,7 +85,7 @@ onShow(load);
 				><text class="section-title"
 					>{{
 						record.villages?.find((v) => v.id === item.villageId)?.name ||
-						`乡村 #${item.villageId}`
+						'乡村资料暂不可用'
 					}}
 				</text>
 				<RecommendationExplanation

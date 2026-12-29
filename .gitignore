@@ -11,5 +11,6 @@ coverage/
 *.log
 *.tsbuildinfo
 server/.stage5b-*
+server/uploads/avatars/
 backups/
 .DS_Store

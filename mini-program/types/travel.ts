@@ -59,6 +59,8 @@ export interface TripRecord {
 export type RecommendationRun = RecommendationResponse & {
 	id: number;
 	createdAt: string;
+	status?: 'active' | 'deleted';
+	deletedAt?: string | null;
 	input: { preferences: Preferences; sort: string; limit: number };
 };
 export interface HistoryEntry {

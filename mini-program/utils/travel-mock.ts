@@ -1,5 +1,13 @@
-import type { Activity, RecommendationRun, Review, TripRecord } from '../types/travel';
+import type { Activity } from '../types/travel';
 import { DEMO_VILLAGES } from '../mock/villages';
+export {
+	readTravel,
+	writeTravel,
+	nextLocalId,
+	saveLocalRecommendationRun,
+	type LocalTravelState,
+} from './travel-storage';
+
 export const DEMO_ACTIVITIES: Activity[] = DEMO_VILLAGES.map((v) => ({
 	id: v.id,
 	villageId: v.id,
@@ -12,35 +20,3 @@ export const DEMO_ACTIVITIES: Activity[] = DEMO_VILLAGES.map((v) => ({
 	sourceType: 'demo',
 	status: 'active',
 }));
-type MockState = {
-	trips: TripRecord[];
-	runs: RecommendationRun[];
-	reviews: Record<string, Review>;
-};
-export function readTravel(): MockState {
-	try {
-		const value = uni.getStorageSync('rural-travel-mock-v1');
-		const data = typeof value === 'string' ? JSON.parse(value) : value;
-		if (
-			data &&
-			Array.isArray(data.trips) &&
-			Array.isArray(data.runs) &&
-			data.reviews &&
-			typeof data.reviews === 'object'
-		)
-			return data as MockState;
-	} catch {
-		/* 本地损坏时保留原缓存并显示空列表。 */
-	}
-	return { trips: [], runs: [], reviews: {} };
-}
-export function writeTravel(value: MockState) {
-	try {
-		uni.setStorageSync('rural-travel-mock-v1', JSON.stringify(value));
-	} catch {
-		throw new Error('本机保存失败，请重试');
-	}
-}
-export function nextLocalId(values: { id: number }[]) {
-	return Math.max(Date.now(), ...values.map((v) => v.id + 1));
-}

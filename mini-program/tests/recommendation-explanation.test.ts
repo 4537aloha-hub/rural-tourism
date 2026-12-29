@@ -57,7 +57,7 @@ test('演示卡片及旧演示数据兼容，标明演示费用和生态分，�
 	assert.equal(result.available, true);
 	assert.match(result.badge, /演示/);
 	assert.match(result.cost, /示例/);
-	assert.match(result.ecology, /不代表真实环境/);
+	assert.match(result.ecology, /演示数据/);
 	assert.match(ecologyExplanation(f.village).label, /演示生态/);
 });
 
@@ -73,7 +73,7 @@ test('真实乡村生态不足时不显示推荐总分和理由，缺失维度�
 	assert.deepEqual(result.reasons, []);
 	assert.equal(result.rows.find((row) => row.key === 'environment')!.score, null);
 	assert.equal(result.rows.find((row) => row.key === 'environment')!.contribution, null);
-	assert.match(result.unavailable, /数据不足/);
+	assert.match(result.unavailable, /不完整/);
 });
 
 test('明确真实村情优先于demo枚举，禁止当前或推荐快照中的演示生态分混入', () => {
@@ -93,7 +93,7 @@ test('明确真实村情优先于demo枚举，禁止当前或推荐快照中的�
 	const result = explainRecommendation(f.village, f.recommendation);
 	assert.equal(result.total, null);
 	assert.deepEqual(result.reasons, []);
-	assert.match(result.unavailable, /演示生态评分不能/);
+	assert.match(result.unavailable, /演示生态评分不用于真实乡村/);
 });
 
 test('合法0分、0费用和0直线距离保留，不与缺失混淆', () => {
@@ -116,7 +116,6 @@ test('合法0分、0费用和0直线距离保留，不与缺失混淆', () => {
 	assert.equal(result.total, 0);
 	assert.match(result.cost, /¥0/);
 	assert.match(result.distance, /直线距离 0 km/);
-	assert.match(result.distance, /不是道路里程/);
 });
 
 test('NULL、NaN、Infinity、数字字符串和越界分项不补0、不截断为有效分数', () => {
@@ -146,11 +145,32 @@ test('未知费用/坐标、缺少乡村快照或对象不匹配不生成推荐�
 		assert.equal(result.total, null);
 		assert.deepEqual(result.reasons, []);
 	}
-	assert.equal(explainRecommendation(null, f.recommendation).badge, '资料来源不足');
+	assert.equal(explainRecommendation(null, f.recommendation).badge, '资料不足');
 	const wrong = explainRecommendation(f.village, { ...f.recommendation, villageId: 999 });
 	assert.equal(wrong.total, null);
 	assert.match(wrong.unavailable, /不匹配/);
 	assert.match(explainRecommendation(f.village, null).unavailable, /不推断具体原因/);
+});
+
+test('推荐摘要区分资料不足、未进入本次结果和分项缺失', () => {
+	const f = fixture();
+	const withoutEcology = structuredClone(f.village);
+	withoutEcology.environment.totalScore = null;
+	withoutEcology.environment.status = 'insufficient-data';
+	const insufficient = explainRecommendation(withoutEcology, f.recommendation, f.preferences);
+	assert.equal(insufficient.status, 'insufficient-data');
+	assert.equal(insufficient.statusLabel, '尚未形成推荐评分');
+	assert.match(insufficient.summary, /资料不足/);
+
+	const notIncluded = explainRecommendation(f.village, null, f.preferences);
+	assert.equal(notIncluded.status, 'not-in-current-results');
+	assert.equal(notIncluded.statusLabel, '当前结果中未包含');
+	assert.doesNotMatch(notIncluded.summary, /资料不足/);
+	assert.match(notIncluded.summary, /调整偏好/);
+
+	const noCost = explainRecommendation({ ...f.village, averageCost: null }, f.recommendation, f.preferences);
+	assert.equal(noCost.status, 'missing-required-data');
+	assert.match(noCost.summary, /费用或位置资料不完整/);
 });
 
 test('兴趣命中、中性匹配、严格/柔性预算解释来自请求上下文，不生成新评分', () => {
@@ -159,7 +179,7 @@ test('兴趣命中、中性匹配、严格/柔性预算解释来自请求上下�
 	const strict = { ...f.preferences, tagIds: [1], budgetMin: 0, budgetMax: 300 };
 	assert.match(
 		explainRecommendation(f.village, f.recommendation, strict).interest,
-		/命中兴趣：生态/,
+		/符合你的兴趣偏好：生态/,
 	);
 	assert.match(explainRecommendation(f.village, f.recommendation, strict).budget, /严格预算/);
 	assert.match(explainRecommendation(f.village, f.recommendation, strict).budget, /¥0/);
@@ -170,11 +190,11 @@ test('兴趣命中、中性匹配、严格/柔性预算解释来自请求上下�
 	);
 	assert.match(
 		explainRecommendation(f.village, f.recommendation, f.preferences).interest,
-		/中性/,
+		/尚未设置旅行偏好/,
 	);
 	assert.match(
 		explainRecommendation(f.village, f.recommendation).interest,
-		/未保存本次偏好上下文/,
+		/综合条件匹配展示/,
 	);
 });
 
@@ -201,21 +221,12 @@ test('长理由完整保留供展开，去重和空值安全，不依赖当前�
 	);
 });
 
-test('手填核实日期不冒充正式审核，只有当前有效审核结论可显示有限的村情说明', () => {
+test('已上架真实乡村默认不展示冗余审核/权威免责说明', () => {
 	const f = fixture();
 	real(f.village);
-	assert.match(
-		explainRecommendation(f.village, f.recommendation).sourceNote,
-		/不能视为已核实或权威/,
-	);
+	assert.equal(explainRecommendation(f.village, f.recommendation).sourceNote, '');
 	f.village.provenance!.reviewStatus = 'approved';
-	assert.match(
-		explainRecommendation(f.village, f.recommendation).sourceNote,
-		/村情来源已审核不等于生态监测认证/,
-	);
+	assert.equal(explainRecommendation(f.village, f.recommendation).sourceNote, '');
 	f.village.provenance!.verificationStatus = 'needs-reverification';
-	assert.match(
-		explainRecommendation(f.village, f.recommendation).sourceNote,
-		/不能视为已核实或权威/,
-	);
+	assert.equal(explainRecommendation(f.village, f.recommendation).sourceNote, '');
 });

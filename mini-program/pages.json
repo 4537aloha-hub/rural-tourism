@@ -17,12 +17,14 @@
 		{
 			"path": "pages/map/index",
 			"style": {
+				"navigationStyle": "custom",
 				"navigationBarTitleText": "乡野地图"
 			}
 		},
 		{
 			"path": "pages/user/index",
 			"style": {
+				"navigationStyle": "custom",
 				"navigationBarTitleText": "我的"
 			}
 		}
@@ -33,12 +35,18 @@
 			"pages": [
 				{
 					"path": "comparison/index",
-					"style": { "navigationBarTitleText": "乡村对比" }
+					"style": {
+						"navigationStyle": "custom",
+						"navigationBarTitleText": "乡村对比",
+						"backgroundColor": "#f7f8f9"
+					}
 				},
 				{
 					"path": "preferences/index",
 					"style": {
-						"navigationBarTitleText": "旅游偏好"
+						"navigationStyle": "custom",
+						"navigationBarTitleText": "旅游偏好",
+						"backgroundColor": "#f7f8f9"
 					}
 				},
 				{
@@ -51,19 +59,25 @@
 				{
 					"path": "favorites/index",
 					"style": {
-						"navigationBarTitleText": "我的收藏"
+						"navigationStyle": "custom",
+						"navigationBarTitleText": "我的收藏",
+						"backgroundColor": "#f7f8f9"
 					}
 				},
 				{
 					"path": "history/index",
 					"style": {
-						"navigationBarTitleText": "最近浏览"
+						"navigationStyle": "custom",
+						"navigationBarTitleText": "最近浏览",
+						"backgroundColor": "#f7f8f9"
 					}
 				},
 				{
 					"path": "village/list",
 					"style": {
-						"navigationBarTitleText": "全部乡村"
+						"navigationBarTitleText": "全部乡村",
+						"navigationStyle": "custom",
+						"backgroundColor": "#f7f8f9"
 					}
 				},
 				{
@@ -81,7 +95,9 @@
 				{
 					"path": "trips/index",
 					"style": {
-						"navigationBarTitleText": "乡野行程"
+						"navigationStyle": "custom",
+						"navigationBarTitleText": "乡野行程",
+						"backgroundColor": "#f7f8f9"
 					}
 				},
 				{
@@ -93,7 +109,9 @@
 				{
 					"path": "recommendation/history",
 					"style": {
-						"navigationBarTitleText": "推荐历史"
+						"navigationStyle": "custom",
+						"navigationBarTitleText": "推荐历史",
+						"backgroundColor": "#f7f8f9"
 					}
 				},
 				{
@@ -101,44 +119,52 @@
 					"style": {
 						"navigationBarTitleText": "推荐快照"
 					}
+				},
+				{
+					"path": "ai-assistant/index",
+					"style": {
+						"navigationStyle": "custom",
+						"navigationBarTitleText": "AI 生态旅游助手",
+						"backgroundColor": "#f7f8f5"
+					}
 				}
 			]
 		}
 	],
 	"globalStyle": {
 		"navigationBarTextStyle": "black",
-		"navigationBarBackgroundColor": "#f7f7ef",
-		"backgroundColor": "#f7f7ef"
+		"navigationBarBackgroundColor": "#ffffff",
+		"backgroundColor": "#f7f8f9"
 	},
 	"tabBar": {
-		"color": "#737c70",
-		"selectedColor": "#24563e",
-		"backgroundColor": "#fffef9",
+		"color": "#86909c",
+		"selectedColor": "#1e4d3b",
+		"backgroundColor": "#ffffff",
 		"borderStyle": "white",
 		"list": [
 			{
 				"pagePath": "pages/index/index",
 				"text": "发现",
-				"iconPath": "static/tabs/home.png",
-				"selectedIconPath": "static/tabs/home-active.png"
+				"iconPath": "static/tabs/tab-home.png",
+				"selectedIconPath": "static/tabs/tab-home-active.png"
 			},
 			{
 				"pagePath": "pages/recommend/index",
 				"text": "推荐",
-				"iconPath": "static/tabs/recommend.png",
-				"selectedIconPath": "static/tabs/recommend-active.png"
+				"iconPath": "static/tabs/tab-recommend.png",
+				"selectedIconPath": "static/tabs/tab-recommend-active.png"
 			},
 			{
 				"pagePath": "pages/map/index",
 				"text": "地图",
-				"iconPath": "static/tabs/map.png",
-				"selectedIconPath": "static/tabs/map-active.png"
+				"iconPath": "static/tabs/tab-map.png",
+				"selectedIconPath": "static/tabs/tab-map-active.png"
 			},
 			{
 				"pagePath": "pages/user/index",
 				"text": "我的",
-				"iconPath": "static/tabs/user.png",
-				"selectedIconPath": "static/tabs/user-active.png"
+				"iconPath": "static/tabs/tab-user.png",
+				"selectedIconPath": "static/tabs/tab-user-active.png"
 			}
 		]
 	}

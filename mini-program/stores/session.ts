@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { defaultPreferences } from '../config/tourism';
-import { validatePreferences } from '../mock/recommendation';
+import { validatePreferences } from '../utils/preferences';
 import { loadLocalState, saveLocalState, uniStorage, type StorageAdapter } from '../utils/storage';
 import type { BrowsingEntry, Preferences } from '../types/tourism';
 import { DATA_SOURCE } from '../api/runtime';
@@ -34,20 +34,28 @@ export const useSessionStore = defineStore('demo-session', {
 		discovery: null as { keyword: string; tagId: number | null } | null,
 	}),
 	actions: {
-		hydrate(storage: StorageAdapter = uniStorage) {
-			if (this.initialized) return;
-			if (DATA_SOURCE === 'api') {
-				this.initialized = true;
-				restoreToken();
-				initialization = this.refreshRemote();
-				return;
-			}
+		loadLocalGuestState(storage: StorageAdapter = uniStorage) {
 			const result = loadLocalState(storage);
 			this.preferences = result.state.preferences;
 			this.favoriteIds = result.state.favoriteIds;
 			this.history = result.state.history;
 			this.storageWarning = result.warning;
 			this.initialized = true;
+		},
+		hydrate(storage: StorageAdapter = uniStorage) {
+			if (this.initialized) return;
+			if (DATA_SOURCE === 'api') {
+				restoreToken();
+				if (getToken()) {
+					this.initialized = true;
+					initialization = this.refreshRemote();
+				} else {
+					this.loadLocalGuestState(storage);
+					initialization = Promise.resolve();
+				}
+				return;
+			}
+			this.loadLocalGuestState(storage);
 		},
 		async ensureReady() {
 			await initialization;
@@ -143,7 +151,7 @@ export const useSessionStore = defineStore('demo-session', {
 			this.remoteLoading = false;
 			this.pendingFavorites = [];
 			this.discovery = null;
-			this.storageWarning = '';
+			this.loadLocalGuestState();
 		},
 		persist(storage: StorageAdapter = uniStorage) {
 			const saved = saveLocalState(storage, {
@@ -155,8 +163,15 @@ export const useSessionStore = defineStore('demo-session', {
 			this.storageWarning = saved ? '' : '本地保存失败，当前改动仅在本次使用中保留。';
 			return saved;
 		},
-		savePreferences(preferences: Preferences, storage: StorageAdapter = uniStorage) {
-			if (DATA_SOURCE === 'api') return this.saveRemotePreferences(preferences);
+		clearLocalHistory(storage: StorageAdapter = uniStorage) {
+			this.history = [];
+			return this.persist(storage);
+		},
+		async savePreferences(preferences: Preferences, storage: StorageAdapter = uniStorage) {
+			if (DATA_SOURCE === 'api') {
+				await this.ensureReady();
+				if (this.user) return this.saveRemotePreferences(preferences);
+			}
 			this.preferences = validatePreferences(preferences);
 			return this.persist(storage);
 		},
@@ -175,9 +190,12 @@ export const useSessionStore = defineStore('demo-session', {
 				throw error;
 			}
 		},
-		toggleFavorite(id: number, storage: StorageAdapter = uniStorage) {
+		async toggleFavorite(id: number, storage: StorageAdapter = uniStorage) {
 			if (!Number.isInteger(id) || id <= 0) throw new Error('乡村编号无效');
-			if (DATA_SOURCE === 'api') return this.toggleRemoteFavorite(id);
+			if (DATA_SOURCE === 'api') {
+				await this.ensureReady();
+				if (this.user) return this.toggleRemoteFavorite(id);
+			}
 			this.favoriteIds = this.favoriteIds.includes(id)
 				? this.favoriteIds.filter((item) => item !== id)
 				: [...this.favoriteIds, id];
@@ -207,8 +225,8 @@ export const useSessionStore = defineStore('demo-session', {
 			}
 		},
 		async recordVisit(id: number, storage: StorageAdapter = uniStorage) {
-			if (DATA_SOURCE === 'api') {
-				if (!this.user) return;
+			if (DATA_SOURCE === 'api') await this.ensureReady();
+			if (DATA_SOURCE === 'api' && this.user) {
 				const revision = this.authRevision;
 				this.invalidateRemote();
 				try {
@@ -239,6 +257,24 @@ export const useSessionStore = defineStore('demo-session', {
 			this.remoteSyncedAt = 0;
 			this.remoteLoading = false;
 			invalidateReads();
+		},
+		async updateProfile(payload: { nickname: string; avatar?: string }) {
+			if (DATA_SOURCE !== 'api' || !this.user) {
+				throw new Error('请先完成微信登录后再设置头像和昵称');
+			}
+			const updated = await userApi.updateProfile(payload);
+			this.user = updated;
+			this.remoteSyncedAt = Date.now();
+			return updated;
+		},
+		async uploadAvatar(dataUrl: string) {
+			if (DATA_SOURCE !== 'api' || !this.user) {
+				throw new Error('请先完成微信登录后再上传头像');
+			}
+			const result = await userApi.uploadAvatar(dataUrl);
+			this.user = result.user;
+			this.remoteSyncedAt = Date.now();
+			return result.avatar;
 		},
 	},
 });

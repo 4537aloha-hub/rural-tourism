@@ -1,5 +1,5 @@
 import { defaultPreferences } from '../config/tourism';
-import { validatePreferences } from '../mock/recommendation';
+import { validatePreferences } from './preferences';
 import type { LocalState } from '../types/tourism';
 
 export const LOCAL_STATE_KEY = 'rural-tourism:demo:v1';

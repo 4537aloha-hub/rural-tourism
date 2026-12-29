@@ -1,0 +1,62 @@
+// 全局统一动效变量与轻量微交互辅助类（兼容 H5 与微信小程序）
+$ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+$ease-spring-soft: cubic-bezier(0.32, 0.72, 0, 1);
+$dur-fast: 150ms;
+$dur-base: 260ms;
+$dur-sheet: 320ms;
+
+page,
+:root {
+	--ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+	--ease-spring-soft: cubic-bezier(0.32, 0.72, 0, 1);
+	--dur-fast: 150ms;
+	--dur-base: 260ms;
+	--dur-sheet: 320ms;
+}
+
+@keyframes motionCardEnter {
+	from {
+		opacity: 0;
+		transform: translate3d(0, 18rpx, 0);
+	}
+	to {
+		opacity: 1;
+		transform: translate3d(0, 0, 0);
+	}
+}
+
+.motion-card-enter {
+	animation: motionCardEnter var(--dur-base, 260ms) var(--ease-out-expo, cubic-bezier(0.22, 1, 0.36, 1)) both;
+	animation-delay: var(--motion-stagger, 0ms);
+}
+
+.motion-press {
+	transition:
+		transform var(--dur-fast, 150ms) var(--ease-out-expo, cubic-bezier(0.22, 1, 0.36, 1)),
+		background-color var(--dur-fast, 150ms) ease,
+		border-color var(--dur-fast, 150ms) ease,
+		opacity var(--dur-fast, 150ms) ease;
+}
+
+.motion-press:active {
+	transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	page,
+	:root {
+		--dur-fast: 0ms;
+		--dur-base: 0ms;
+		--dur-sheet: 0ms;
+	}
+
+	.motion-card-enter {
+		animation: none !important;
+	}
+
+	.motion-press,
+	.motion-press:active {
+		transition: none !important;
+		transform: none !important;
+	}
+}

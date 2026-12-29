@@ -147,16 +147,105 @@ test('生态、审核和私有GET只合并在途，完成后再次访问必须�
 		for (const path of [
 			'/villages/11',
 			'/villages/11/environment/history?page=1',
+			'/villages/11/eco-experiences?limit=3',
 			'/favorites',
 		]) {
 			const first = request(path);
+			const shared = request(path);
+			assert.equal(calls.length % 2, 1);
 			success(calls.at(-1)!);
-			await first;
+			await Promise.all([first, shared]);
 			const next = request(path);
 			success(calls.at(-1)!);
 			await next;
 		}
-		assert.equal(calls.length, 6);
+		assert.equal(calls.length, 8);
+	}));
+
+test('生态体验GET可合并在途请求、按页面生命周期取消并在完成后重新读取', async () =>
+	transport(async (calls) => {
+		const page = createPageScope();
+		const ticket = page.begin();
+		const stale = request('/villages/11/eco-experiences?limit=3', 'GET', undefined, {
+			signal: ticket.signal,
+		});
+		const staleResult = assert.rejects(stale, isRequestCancelled);
+		const current = request('/villages/11/eco-experiences?limit=3');
+		assert.equal(calls.length, 1);
+		page.leave();
+		await staleResult;
+		success(calls[0]!, { villageId: 11, recommendations: [] });
+		assert.deepEqual(await current, { villageId: 11, recommendations: [] });
+		const fresh = request('/villages/11/eco-experiences?limit=3');
+		assert.equal(calls.length, 2);
+		success(calls[1]!, { villageId: 11, recommendations: ['fresh'] });
+		assert.deepEqual(await fresh, { villageId: 11, recommendations: ['fresh'] });
+	}));
+
+test('生态主题游览GET按乡村和页面代次隔离，取消旧页面消费者且不缓存主题数据', async () =>
+	transport(async (calls) => {
+		const page = createPageScope();
+		const ticket = page.begin();
+		const stale = request('/villages/11/eco-theme-tours', 'GET', undefined, {
+			signal: ticket.signal,
+		});
+		const staleResult = assert.rejects(stale, isRequestCancelled);
+		const current = request('/villages/11/eco-theme-tours');
+		assert.equal(calls.length, 1);
+		page.leave();
+		await staleResult;
+		success(calls[0]!, { villageId: 11, themes: [{ id: 'water-slow' }] });
+		assert.deepEqual(await current, { villageId: 11, themes: [{ id: 'water-slow' }] });
+		const nextVillage = request('/villages/12/eco-theme-tours');
+		assert.equal(calls.length, 2);
+		success(calls[1]!, { villageId: 12, themes: [] });
+		assert.deepEqual(await nextVillage, { villageId: 12, themes: [] });
+		const fresh = request('/villages/11/eco-theme-tours');
+		assert.equal(calls.length, 3);
+		success(calls[2]!, { villageId: 11, themes: ['fresh'] });
+		assert.deepEqual(await fresh, { villageId: 11, themes: ['fresh'] });
+	}));
+
+test('切换乡村ID或账号时，生态体验旧响应不会复用或覆盖当前请求', async () =>
+	transport(async (calls) => {
+		let villageId = 11;
+		const page = createPageScope(() => villageId);
+		const first = page.begin();
+		const stale = request(`/villages/${villageId}/eco-experiences`, 'GET', undefined, {
+			signal: first.signal,
+		});
+		const staleResult = assert.rejects(stale, isRequestCancelled);
+		villageId = 12;
+		const second = page.begin();
+		const current = request(`/villages/${villageId}/eco-experiences`, 'GET', undefined, {
+			signal: second.signal,
+		});
+		assert.equal(calls.length, 2);
+		await staleResult;
+		success(calls[0]!, { villageId: 11, recommendations: ['old'] });
+		success(calls[1]!, { villageId: 12, recommendations: ['current'] });
+		assert.deepEqual(await current, { villageId: 12, recommendations: ['current'] });
+		const oldAccount = request('/villages/12/eco-experiences');
+		const accountChanged = assert.rejects(oldAccount, isRequestCancelled);
+		setToken('test-b');
+		const newAccount = request('/villages/12/eco-experiences');
+		assert.equal(calls.length, 4);
+		success(calls[2]!, { villageId: 12, recommendations: ['old-account'] });
+		success(calls[3]!, { villageId: 12, recommendations: ['new-account'] });
+		await accountChanged;
+		assert.deepEqual(await newAccount, { villageId: 12, recommendations: ['new-account'] });
+	}));
+
+test('生态体验读取失败不缓存失败结果，游客可重试同一乡村', async () =>
+	transport(async (calls) => {
+		const failed = request('/villages/11/eco-experiences?limit=3');
+		const rejected = assert.rejects(failed, /超时/);
+		calls[0]!.fail?.({ errMsg: 'request:fail timeout' });
+		await rejected;
+		const retry = request('/villages/11/eco-experiences?limit=3');
+		assert.equal(calls.length, 2);
+		success(calls[1]!, { villageId: 11, evaluationStatus: 'insufficient-data' });
+		assert.deepEqual(await retry, { villageId: 11, evaluationStatus: 'insufficient-data' });
 	}));
 
 test('匿名预览不附加当前Token；与有身份的同URL读取不共享', async () =>

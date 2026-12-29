@@ -55,7 +55,7 @@ test('11R-A样式路径：根别名注入兼容主页面、分包和组件且不
 				`${fileURLToPath(filename)}.scss`,
 				config,
 			);
-			assert.match(result.code, /#24563e/i, path);
+			assert.match(result.code, /#24533e/i, path);
 		}
 	} finally {
 		process.chdir(previous);

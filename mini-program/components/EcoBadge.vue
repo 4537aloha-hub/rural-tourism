@@ -4,6 +4,7 @@ import type { Recommendation, Village } from '../types/tourism';
 import { ecologyExplanation } from '../utils/recommendationExplanation';
 import { villageMapFeedback } from '../utils/pageFeedback';
 import { levelColor } from '../utils/location';
+import { isDemoVillage } from '../utils/villageData';
 
 const props = defineProps<{ village: Village; recommendation?: Recommendation }>();
 // 复用现有完整性、来源和演示隔离校验，绝不从裸分值推断等级。
@@ -11,26 +12,23 @@ const ecology = computed(() => ecologyExplanation(props.village, props.recommend
 const color = computed(() =>
 	ecology.value.score === null ? levelColor(null) : villageMapFeedback(props.village).color,
 );
+const label = computed(() =>
+	ecology.value.score === null
+		? `${isDemoVillage(props.village) ? '演示资料 · ' : ''}暂无生态评价`
+		: ecology.value.label,
+);
 </script>
 <template>
 	<view
 		class="eco-badge"
 		:class="{
-			warning: ecology.blockedDemo || ecology.sourcePending,
+			warning: ecology.blockedDemo,
 			missing: ecology.score === null,
 		}"
-		:aria-label="`${ecology.label}。${ecology.note}`"
+		:aria-label="`${label}。${ecology.note}`"
 	>
 		<view class="eco-dot" :style="{ backgroundColor: color }" aria-hidden="true" />
-		<text
-			v-if="
-				village.environment?.sourceType === 'demo' &&
-				!ecology.blockedDemo &&
-				ecology.score === null
-			"
-			>演示</text
-		>
-		<text>{{ ecology.label }}</text>
+		<text>{{ label }}</text>
 	</view>
 </template>
 <style scoped lang="scss">

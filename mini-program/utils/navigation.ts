@@ -54,6 +54,9 @@ export function openFavorites() {
 export function openHistory() {
 	uni.navigateTo({ url: '/pages-sub/history/index', fail: failed });
 }
+export function openAiAssistant() {
+	uni.navigateTo({ url: '/pages-sub/ai-assistant/index', fail: failed });
+}
 export function explore(keyword = '', tagId: number | null = null) {
 	useSessionStore().discovery = { keyword, tagId };
 	uni.switchTab({ url: '/pages/recommend/index', fail: failed });

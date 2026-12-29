@@ -52,9 +52,15 @@
     "mp-weixin" : {
         "appid" : "wx9e31d54742ee4f96",
         "setting" : {
-            "urlCheck" : false
+            "urlCheck" : false,
+            "es6" : true,
+            "postcss" : true,
+            "minified" : true
         },
         "usingComponents" : true,
+        "optimization" : {
+            "subPackages" : true
+        },
         "permission" : { "scope.userLocation" : { "desc" : "仅在地图页按用户主动选择的位置计算乡村直线距离" } },
         "requiredPrivateInfos" : ["getLocation"]
     },

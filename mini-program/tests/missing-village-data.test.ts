@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { locatedVillages, costText, villageImageUrls } from '../utils/villageData';
+import {
+	locatedVillages,
+	costText,
+	villageHasVerifiedLocation,
+	villageImageUrls,
+	villageLocationText,
+} from '../utils/villageData';
 import { imageLabel } from '../utils/provenance';
 import { DEMO_VILLAGES } from '../mock/villages';
 import { recommendDemo } from '../mock/recommendation';
@@ -40,8 +46,76 @@ test('缺失位置不生成地图标记，乡村资料仍可保留在列表', ()
 	);
 	assert.deepEqual(locatedVillages([values[0]!]), []);
 });
-test('未知费用显示待核实，已知零费用仍可显示', () => {
-	assert.equal(costText(null), '费用待核实');
+test('演示位置明确为示例，未核实真实地址和坐标不会进入公开位置展示', () => {
+	const demo = DEMO_VILLAGES[0]!;
+	assert.equal(villageLocationText(demo), '示例位置 · 非真实地址');
+	const pending = {
+		...demo,
+		sourceType: 'manual' as const,
+		address: '某省某市某村',
+		provenance: {
+			kind: 'real' as const,
+			sources: [],
+			verifiedOn: null,
+			verificationNote: '待核实',
+			coordinateSystem: 'unknown' as const,
+			coordinateNote: '坐标未核实',
+			imageType: 'unknown' as const,
+			imageCredit: '',
+			imageLicense: '',
+			priceNote: '',
+			verificationStatus: 'unverified' as const,
+			reviewStatus: 'pending' as const,
+		},
+	};
+	assert.equal(villageLocationText(pending), null);
+	assert.equal(villageHasVerifiedLocation(pending), false);
+	assert.deepEqual(locatedVillages([pending]), []);
+	const addressVerifiedCoordinatesPending = {
+		...pending,
+		coordinates: null,
+		provenance: {
+			...pending.provenance,
+			fieldEvidence: [
+				{
+					fieldPath: 'address',
+					verificationStatus: 'verified' as const,
+					verifiedOn: '2026-11-01',
+					sourceIndexes: [0],
+					reviewStatus: 'pending' as const,
+					reviewedOn: null,
+					updatedOn: '2026-11-01',
+					note: '来源可核对行政归属',
+				},
+				{
+					fieldPath: 'coordinates',
+					verificationStatus: 'unverified' as const,
+					verifiedOn: null,
+					sourceIndexes: [],
+					reviewStatus: 'pending' as const,
+					reviewedOn: null,
+					updatedOn: '2026-11-01',
+					note: '尚无坐标依据',
+				},
+			],
+		},
+	};
+	assert.equal(villageLocationText(addressVerifiedCoordinatesPending), '某省某市某村');
+	assert.equal(villageHasVerifiedLocation(addressVerifiedCoordinatesPending), false);
+	const approved = {
+		...pending,
+		provenance: {
+			...pending.provenance,
+			coordinateSystem: 'gcj02' as const,
+			verificationStatus: 'recorded' as const,
+			reviewStatus: 'approved' as const,
+		},
+	};
+	assert.equal(villageLocationText(approved), '某省某市某村');
+	assert.equal(villageHasVerifiedLocation(approved), true);
+});
+test('未知费用显示暂无消费信息，已知零费用仍可显示', () => {
+	assert.equal(costText(null), '暂无消费信息');
 	assert.equal(costText(0), '¥0');
 	assert.equal(costText(12.3), '¥12.3');
 });

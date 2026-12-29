@@ -14,6 +14,8 @@
     "test:data-quality": "node --test scripts/tests/data-quality.test.mjs",
     "data:quality": "node scripts/check-data-quality.mjs",
     "db:check": "tsx src/scripts/database.ts check",
+    "db:seed:eco-experience-demo": "tsx src/scripts/seed-eco-experience-demo.ts",
+    "data:import:verified-villages": "tsx src/scripts/import-verified-villages.ts",
     "db:migrate": "tsx src/scripts/database.ts migrate",
     "db:seed": "tsx src/scripts/database.ts seed"
   },

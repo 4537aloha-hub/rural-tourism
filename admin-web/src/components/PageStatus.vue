@@ -1,12 +1,39 @@
 <script setup lang="ts">
-defineProps<{ loading?: boolean; error?: string; empty?: boolean }>();
+withDefaults(
+  defineProps<{
+    loading?: boolean;
+    error?: string;
+    empty?: boolean;
+    emptyText?: string;
+  }>(),
+  {
+    loading: false,
+    error: '',
+    empty: false,
+    emptyText: '暂无符合条件的记录',
+  },
+);
 defineEmits<{ retry: [] }>();
 </script>
+
 <template>
-  <div v-if="loading" class="state-box" role="status">正在加载数据…</div>
-  <div v-else-if="error" class="state-box error" role="alert">
-    <p>{{ error }}</p>
-    <button type="button" @click="$emit('retry')">重新加载</button>
+  <div v-if="loading" class="status-wrap">
+    <el-skeleton :rows="5" animated />
   </div>
-  <div v-else-if="empty" class="state-box">暂无符合条件的数据。</div>
+  <div v-else-if="error" class="status-wrap">
+    <el-result icon="warning" title="数据加载遇到问题" :sub-title="error">
+      <template #extra>
+        <el-button type="primary" @click="$emit('retry')">重新加载</el-button>
+      </template>
+    </el-result>
+  </div>
+  <div v-else-if="empty" class="status-wrap">
+    <el-empty :description="emptyText" :image-size="96" />
+  </div>
 </template>
+
+<style scoped>
+.status-wrap {
+  padding: 24px 8px;
+}
+</style>

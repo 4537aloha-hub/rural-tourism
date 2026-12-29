@@ -5,5 +5,7 @@ onLaunch(() => useSessionStore().hydrate());
 </script>
 
 <style lang="scss">
+@use './styles/motion.scss';
 @use './styles/theme.scss';
+@use './styles/design-system.scss';
 </style>

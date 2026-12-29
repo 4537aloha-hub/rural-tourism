@@ -1,101 +1,94 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue';
+import { ref } from 'vue';
 import ContentImage from './ContentImage.vue';
+import DetailLineIcon from './DetailLineIcon.vue';
+import RuiSearchBar from './design-system/RuiSearchBar.vue';
+import { getStatusBarInset } from '../utils/navigationInset';
 
-defineProps<{ modelValue: string }>();
-const emit = defineEmits<{ 'update:modelValue': [value: string]; search: [keyword?: string] }>();
+const props = withDefaults(
+	defineProps<{
+		modelValue: string;
+		locationLabel?: string;
+		locationStatus?: 'locating' | 'ready' | 'error';
+	}>(),
+	{
+		locationLabel: '获取位置失败',
+		locationStatus: 'error',
+	},
+);
+const emit = defineEmits<{
+	'update:modelValue': [value: string];
+	search: [keyword?: string];
+	anchorTap: [];
+}>();
 const ready = ref(false);
-const focused = ref(false);
-// 原图有系统状态栏但没有微信胶囊。真实小程序需要为二者保留位置。
-function statusInset() {
-	try {
-		if (typeof uni === 'undefined') return 20;
-		const info =
-			typeof uni.getWindowInfo === 'function'
-				? uni.getWindowInfo()
-				: uni.getSystemInfoSync?.();
-		const status =
-			typeof info?.statusBarHeight === 'number' && info.statusBarHeight > 0
-				? info.statusBarHeight
-				: 20;
-		const capsule =
-			typeof wx !== 'undefined' && typeof wx.getMenuButtonBoundingClientRect === 'function'
-				? wx.getMenuButtonBoundingClientRect()
-				: null;
-		return Math.max(
-			status,
-			capsule && Number.isFinite(capsule.bottom) ? capsule.bottom - 36 : 0,
-		);
-	} catch {
-		return 20;
-	}
-}
-const inset = statusInset();
-function updateInput(event: Event) {
-	const input = event as Event & { detail?: { value?: unknown } };
-	if (typeof input.detail?.value === 'string') emit('update:modelValue', input.detail.value);
-}
-async function focusSearch() {
-	focused.value = false;
-	await nextTick();
-	focused.value = true;
-}
+const inset = getStatusBarInset();
 </script>
 <template>
 	<view class="discovery-hero" :style="{ '--discovery-status': `${inset}px` }">
 		<ContentImage
 			class="discovery-landscape"
-			src="/static/images/tea-village.jpg"
-			label="乡村风景演示图，AI 生成，非实地照片"
+			src="/static/images/hero-village-real.jpg"
+			label="古村风景实景图"
 			:lazy="false"
 			@load="ready = true"
 			@error="ready = false"
 		/>
-		<view v-if="ready" class="discovery-wash" />
-		<view class="discovery-brand"
-			><text class="discovery-brand-name">乡野游</text
-			><text class="discovery-brand-copy">把周末，还给自然</text></view
-		>
-		<button class="discovery-search-circle" aria-label="聚焦乡村搜索" @click="focusSearch">
-			<image src="/static/discovery/search.png" mode="aspectFit" />
-		</button>
-		<view v-if="ready" class="discovery-hero-copy"
-			><text class="discovery-hero-title">山野有风，</text
-			><text class="discovery-hero-title">乡村有你。</text
-			><text class="discovery-hero-subtitle">发现不一样的乡村生活</text></view
-		>
-		<view class="discovery-search-field">
+		<view class="discovery-wash" :class="{ 'is-ready': ready }" aria-hidden="true" />
+
+		<!-- 左上角真实定位锚点，右侧预留小程序胶囊安全区 -->
+		<view class="discovery-top-bar">
 			<button
-				class="discovery-search-submit"
-				aria-label="搜索乡村"
-				@click="emit('search', modelValue.trim())"
+				class="discovery-anchor"
+				:class="{ 'is-error': props.locationStatus === 'error' }"
+				:aria-label="
+					props.locationStatus === 'error'
+						? '获取位置失败，点击重试定位'
+						: `当前位置：${props.locationLabel}`
+				"
+				@click="emit('anchorTap')"
 			>
-				<image src="/static/discovery/search.png" mode="aspectFit" />
+				<DetailLineIcon
+					name="map-pin"
+					:size="26"
+					:color="props.locationStatus === 'error' ? '#6b7a71' : '#1E4D3B'"
+					:stroke-width="1.8"
+				/>
+				<text class="discovery-anchor__text">{{ props.locationLabel }}</text>
+				<DetailLineIcon
+					:name="props.locationStatus === 'error' ? 'refresh-cw' : 'chevron-right'"
+					:size="22"
+					color="#5C6B62"
+					:stroke-width="1.8"
+				/>
 			</button>
-			<input
-				:value="modelValue"
-				:focus="focused"
-				placeholder="搜索乡村、特色、活动..."
-				placeholder-style="color: #536151"
-				maxlength="100"
-				confirm-type="search"
-				@input="updateInput"
-				@confirm="emit('search', modelValue.trim())"
-				@blur="focused = false"
+		</view>
+
+		<!-- 底部悬浮圆角胶囊搜索栏 -->
+		<view class="discovery-search-dock">
+			<RuiSearchBar
+				class="discovery-search-field"
+				:model-value="modelValue"
+				placeholder="搜索乡村、古村或玩法"
+				@update:model-value="emit('update:modelValue', $event)"
+				@search="emit('search', $event)"
 			/>
 		</view>
-		<text v-if="ready" class="discovery-hero-credit">AI 示意 · 非实地照片</text>
 	</view>
 </template>
 <style scoped lang="scss">
+@use 'sass:map';
+@use '../styles/design-system.tokens' as ds;
+
 .discovery-hero {
 	position: relative;
 	width: 100%;
-	height: calc(830rpx + var(--discovery-status));
-	border-radius: 0 0 44rpx 44rpx;
+	height: calc(456rpx + var(--discovery-status));
+	border-radius: 0 0 36rpx 36rpx;
 	overflow: hidden;
-	background: #e5ebdf;
+	background: #edf3ee;
 }
+
 .discovery-landscape,
 .discovery-wash {
 	position: absolute;
@@ -104,124 +97,136 @@ async function focusSearch() {
 	width: 100%;
 	height: 100%;
 }
+
 .discovery-wash {
 	background: linear-gradient(
 		180deg,
-		rgba(249, 248, 239, 0.96) 0%,
-		rgba(249, 248, 239, 0.87) 15%,
-		rgba(249, 248, 239, 0.36) 32%,
-		rgba(25, 56, 32, 0.03) 48%,
-		rgba(10, 40, 23, 0.18) 70%,
-		rgba(10, 39, 24, 0.62) 100%
+		rgba(241, 246, 242, 0.92) 0%,
+		rgba(241, 246, 242, 0.52) 22%,
+		rgba(241, 246, 242, 0.04) 46%,
+		rgba(21, 52, 38, 0.18) 66%,
+		rgba(19, 48, 35, 0.62) 86%,
+		rgba(17, 44, 32, 0.82) 100%
 	);
 	pointer-events: none;
+	opacity: 0.72;
+	transition: opacity var(--dur-base, 260ms) var(--ease-out-expo, cubic-bezier(0.22, 1, 0.36, 1));
 }
-.discovery-brand {
+
+.discovery-wash.is-ready {
+	opacity: 1;
+}
+
+.discovery-top-bar {
 	position: absolute;
-	top: calc(var(--discovery-status) + 72rpx);
-	left: 48rpx;
-	right: 140rpx;
-	color: #193e2b;
-}
-.discovery-brand-name {
-	display: block;
-	font-size: 80rpx;
-	line-height: 1.15;
-	font-weight: 700;
-	font-family: 'STKaiti', 'KaiTi', 'Kaiti SC', 'Songti SC', 'STSong', serif;
-}
-.discovery-brand-copy {
-	display: block;
-	font-size: 28rpx;
-	line-height: 1.5;
-	margin-top: 16rpx;
-	color: #4f604e;
-}
-.discovery-search-circle {
-	position: absolute;
-	top: calc(var(--discovery-status) + 80rpx);
-	right: 40rpx;
-	width: 80rpx;
-	height: 80rpx;
-	border-radius: 50%;
-	padding: 0;
-	margin: 0;
-	background: #fffef8;
+	top: calc(var(--discovery-status) + 18rpx);
+	left: 32rpx;
+	right: 220rpx;
+	z-index: 2;
 	display: flex;
 	align-items: center;
-	justify-content: center;
+	animation: heroSoftReveal 240ms var(--ease-out-expo, cubic-bezier(0.22, 1, 0.36, 1)) both;
 }
-.discovery-search-circle image {
-	width: 40rpx;
-	height: 40rpx;
+
+.discovery-anchor {
+	margin: 0;
+	padding: 0 18rpx 0 16rpx;
+	height: 56rpx;
+	border-radius: 999rpx;
+	border: 1rpx solid rgba(255, 255, 255, 0.42);
+	background: rgba(255, 255, 255, 0.36);
+	backdrop-filter: blur(12px);
+	-webkit-backdrop-filter: blur(12px);
+	display: inline-flex;
+	align-items: center;
+	gap: 8rpx;
+	line-height: 1;
+	transition:
+		transform var(--dur-fast, 150ms) var(--ease-out-expo, cubic-bezier(0.22, 1, 0.36, 1)),
+		background-color var(--dur-fast, 150ms) ease;
 }
-.discovery-search-circle::after,
-.discovery-search-submit::after {
+
+.discovery-anchor:active {
+	transform: scale(0.97);
+	background: rgba(255, 255, 255, 0.54);
+}
+
+.discovery-anchor::after {
 	border: 0;
 }
-.discovery-hero-copy {
-	position: absolute;
-	top: calc(var(--discovery-status) + 438rpx);
-	left: 48rpx;
-	right: 32rpx;
-	color: #fffef8;
-	text-shadow: 0 1rpx 5rpx rgba(12, 39, 23, 0.24);
-}
-.discovery-hero-title {
-	display: block;
-	font-size: 68rpx;
-	line-height: 1.32;
-	font-family: 'Songti SC', 'STSong', 'SimSun', serif;
+
+.discovery-anchor__text {
+	font-size: 24rpx;
 	font-weight: 600;
+	color: #1e4d3b;
+	letter-spacing: 0.02em;
+	white-space: nowrap;
 }
-.discovery-hero-subtitle {
-	display: block;
-	margin-top: 20rpx;
-	font-size: 32rpx;
-	line-height: 1.5;
+
+.discovery-anchor.is-error .discovery-anchor__text {
+	color: #5c6b62;
+	font-weight: 500;
 }
-.discovery-search-field {
+
+.discovery-search-dock {
 	position: absolute;
 	bottom: 32rpx;
-	left: 48rpx;
-	right: 48rpx;
-	height: 92rpx;
+	left: 32rpx;
+	right: 32rpx;
+	z-index: 2;
 	display: flex;
 	align-items: center;
-	border-radius: 52rpx;
-	background: rgba(255, 254, 246, 0.96);
-	padding: 0 24rpx 0 12rpx;
+	animation: heroSoftReveal 240ms var(--ease-out-expo, cubic-bezier(0.22, 1, 0.36, 1)) 30ms both;
 }
-.discovery-search-submit {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 60rpx;
-	height: 88rpx;
-	padding: 0;
-	margin: 0;
-	background: transparent;
-	flex-shrink: 0;
-}
-.discovery-search-submit image {
-	width: 34rpx;
-	height: 34rpx;
-}
-.discovery-search-field input {
-	flex: 1;
-	width: 0;
+
+.discovery-search-field {
+	width: 100%;
 	min-width: 0;
-	height: 60rpx;
-	line-height: 60rpx;
-	font-size: 28rpx;
-	color: #344c37;
 }
-.discovery-hero-credit {
-	position: absolute;
-	bottom: 4rpx;
-	right: 48rpx;
-	font-size: 20rpx;
-	line-height: 1.2;
-	color: rgba(255, 254, 248, 0.9);
+
+.discovery-search-field :deep(.rui-search) {
+	min-height: 86rpx;
+	height: 86rpx;
+	padding: 0 20rpx 0 16rpx;
+	border: 1rpx solid rgba(255, 255, 255, 0.76);
+	border-radius: 999rpx;
+	background: rgba(255, 255, 255, 0.95);
+	backdrop-filter: blur(14px);
+	-webkit-backdrop-filter: blur(14px);
+	box-shadow: 0 12rpx 30rpx rgba(16, 40, 27, 0.14);
+}
+
+.discovery-search-field :deep(.rui-search__search-button) {
+	width: 56rpx;
+	height: 72rpx;
+}
+
+.discovery-search-field :deep(.rui-search__input) {
+	height: 68rpx;
+	line-height: 68rpx;
+	font-size: 26rpx;
+	color: ds.rui-color(text-primary);
+}
+
+@keyframes heroSoftReveal {
+	from {
+		opacity: 0;
+		transform: translate3d(0, 16rpx, 0);
+	}
+	to {
+		opacity: 1;
+		transform: translate3d(0, 0, 0);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.discovery-top-bar,
+	.discovery-search-dock {
+		animation: none !important;
+	}
+	.discovery-wash,
+	.discovery-anchor {
+		transition: none !important;
+	}
 }
 </style>

@@ -35,7 +35,7 @@ button:not([disabled]):active {
 }
 .page {
 	padding: t.$space-2 t.$page-gutter t.$space-3;
-	max-width: 850rpx;
+	max-width: 750rpx;
 	margin: 0 auto;
 	// 原生 TabBar 自行占位；只保留内容留白与安全区，不叠加 TabBar 高度。
 	padding-bottom: calc(48rpx + env(safe-area-inset-bottom));

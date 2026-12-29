@@ -6,7 +6,7 @@ import {
 	explainRecommendation,
 	realVillage,
 } from './recommendationExplanation';
-import { costText } from './villageData';
+import { costText, isDemoVillage } from './villageData';
 import { validScore } from './scoreDisplay';
 
 const keys: ScoreKey[] = [
@@ -52,6 +52,44 @@ export function assertComparisonResult(
 		JSON.stringify(canonical(result.preferences)) !== JSON.stringify(canonical(preferences))
 	)
 		throw new Error('对比数据为空、不完整或偏好上下文不一致，请重新加载');
+	const eco = result.ecoExperienceComparison;
+	const ecoStatuses = new Set([
+		'comparable',
+		'insufficient-data',
+		'demo-data',
+		'evaluation-version-mismatch',
+		'evaluation-date-mismatch',
+	]);
+	if (
+		!eco ||
+		!ecoStatuses.has(eco.status) ||
+		typeof eco.statusReason !== 'string' ||
+		typeof eco.preferenceConclusion !== 'string' ||
+		!Array.isArray(eco.dimensions) ||
+		!Array.isArray(eco.villages) ||
+		!Array.isArray(eco.limitations) ||
+		eco.villages.length !== ids.length ||
+		new Set(eco.villages.map((item) => item.villageId)).size !== ids.length ||
+		eco.villages.some((item) => !ids.includes(item.villageId)) ||
+		eco.villages.some(
+			(item) =>
+				typeof item.available !== 'boolean' ||
+				!Array.isArray(item.strengths) ||
+				!Array.isArray(item.experiences) ||
+				!Array.isArray(item.matchedInterests),
+		) ||
+		(eco.status !== 'comparable' && eco.dimensions.length > 0) ||
+		eco.dimensions.some(
+			(row) =>
+				!Array.isArray(row.values) ||
+				row.values.length !== eco.villages.filter((item) => item.available).length ||
+				row.values.some(
+					(value) =>
+						!Number.isFinite(value.score) || value.score < 0 || value.score > 100,
+				),
+		)
+	)
+		throw new Error('生态体验对比资料不完整或不具备可比性，请重新加载');
 	if (
 		!keys.every(
 			(key) =>
@@ -114,20 +152,17 @@ export function comparisonColumn(item: ComparisonItem, preferences: Preferences)
 			typeof village?.averageCost === 'number' &&
 			Number.isFinite(village.averageCost) &&
 			village.averageCost >= 0
-				? costText(village.averageCost)
-				: '费用待核实',
+				? isDemoVillage(village)
+					? `示例 · ${costText(village.averageCost)}`
+					: costText(village.averageCost)
+				: '暂无消费信息',
+		costNote: village && isDemoVillage(village) ? '演示费用，仅供体验。' : '',
 		source: !village
 			? '资料不可用'
 			: realVillage(village)
-				? '真实乡村参考资料'
-				: '演示资料，非真实监测',
-		review:
-			village?.provenance?.reviewStatus === 'approved' &&
-			village.provenance.verificationStatus === 'recorded'
-				? '村情来源已通过（不等于监测认证）'
-				: village?.provenance?.reviewStatus === 'rejected'
-					? '来源已驳回'
-					: '来源待审核或需重新核实',
+				? ''
+				: '演示资料',
+		review: village?.provenance?.reviewStatus === 'rejected' ? '来源已驳回' : '',
 		resources: village
 			? [
 					['景点', village.scenicSpots],

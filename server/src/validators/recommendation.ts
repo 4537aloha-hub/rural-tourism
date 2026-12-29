@@ -20,3 +20,9 @@ export const recommendationHistorySchema = z
     pageSize: z.coerce.number().int().min(1).max(50).default(20),
   })
   .strict();
+
+export const recommendationDeleteSchema = z
+  .object({
+    ids: z.array(z.number().int().positive()).min(1).max(100).optional(),
+  })
+  .strict();

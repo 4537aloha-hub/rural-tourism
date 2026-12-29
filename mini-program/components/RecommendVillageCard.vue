@@ -1,14 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import type { Preferences, Recommendation, Village } from '../types/tourism';
-import { ecologyExplanation } from '../utils/recommendationExplanation';
+import type { RuiVillageCardData } from '../utils/ui-components/types';
+import { discoveryCardData } from '../utils/discoveryPresentation';
 import { displayScore } from '../utils/scoreDisplay';
-import { costText } from '../utils/villageData';
-import { imageLabel } from '../utils/provenance';
-import { tagNames } from '../config/tourism';
-import ContentImage from './ContentImage.vue';
-import RecommendationExplanation from './RecommendationExplanation.vue';
-import EcoBadge from './EcoBadge.vue';
+import { isDemoVillage, villageFallbackCover } from '../utils/villageData';
+import RuiVillageCard from './design-system/RuiVillageCard.vue';
 
 const props = defineProps<{
 	village: Village;
@@ -18,354 +15,200 @@ const props = defineProps<{
 	busy: boolean;
 	compared: boolean;
 }>();
-defineEmits<{ favorite: []; open: []; compare: [] }>();
-const imageFailed = ref(false);
-const showExplanation = ref(false);
-watch(
-	() => props.village.cover,
-	() => {
-		imageFailed.value = false;
-	},
-);
-const ecology = computed(() => ecologyExplanation(props.village, props.recommendation));
-const badge = computed(() => {
-	const eco = ecology.value;
-	if (eco.blockedDemo) return '数据不足 · 演示已隔离';
-	const demo = props.village.environment?.sourceType === 'demo';
-	if (eco.score === null) return `${demo ? '演示生态' : '生态评价'} · 数据不足`;
-	return `${demo ? '演示生态评分' : eco.sourcePending ? '生态参考（待核实）' : '生态参考评分'} ${displayScore(eco.score, 1)}`;
+const emit = defineEmits<{ favorite: []; open: []; compare: []; explain: [] }>();
+
+const cardData = computed<RuiVillageCardData>(() => {
+	const base = discoveryCardData(props.village, props.recommendation);
+	const averageCost = props.village.averageCost;
+	const costKnown =
+		typeof averageCost === 'number' && Number.isFinite(averageCost) && averageCost >= 0;
+	return {
+		...base,
+		price: costKnown
+			? {
+					value: `¥${averageCost}`,
+					meaning: isDemoVillage(props.village) ? '人均示例' : '人均参考',
+				}
+			: null,
+	};
 });
-const costKnown = computed(
-	() =>
-		typeof props.village.averageCost === 'number' && Number.isFinite(props.village.averageCost),
-);
-const demoCost = computed(
-	() => props.village.provenance?.kind === 'demo' || props.village.sourceType === 'demo',
-);
+const fallbackCover = computed(() => villageFallbackCover(props.village));
+const matchScore = computed(() => {
+	const score = props.recommendation?.totalScore;
+	return typeof score === 'number' && Number.isFinite(score) && score >= 0 && score <= 100
+		? displayScore(score, 1)
+		: null;
+});
+const reasonSummary = computed(() => {
+	const summary =
+		props.recommendation?.reasons
+			?.find((reason) => typeof reason === 'string' && !!reason.trim())
+			?.trim() ?? '';
+	if (!summary) return '';
+	if (!props.preferences?.tagIds.length && summary === '尚未设置兴趣，按综合条件推荐') return '';
+	// 避免与卡片上方已展示的乡村副标题完全重复
+	if (props.village.subtitle?.trim() && summary === props.village.subtitle.trim()) return '';
+	return summary;
+});
 </script>
+
 <template>
-	<view class="recommend-village-card">
-		<view class="recommend-card-photo" @click="$emit('open')">
-			<ContentImage
-				:src="village.cover"
-				:label="`${village.name}封面`"
-				@error="imageFailed = true"
-			/>
-			<button
-				class="recommend-eco-pill"
-				:aria-label="`${badge}。${ecology.note} 点击查看推荐依据与生态评价`"
-				@click.stop="showExplanation = true"
-			>
-				{{ badge }}
-			</button>
-			<button
-				class="recommend-card-favorite photo-favorite"
-				:disabled="busy"
-				:aria-label="`${saved ? '取消收藏' : '收藏'}${village.name}`"
-				:aria-pressed="saved"
-				@click.stop="$emit('favorite')"
-			>
-				<image
-					:src="
-						saved ? '/static/discovery/heart-active.png' : '/static/discovery/heart.png'
-					"
-					mode="aspectFit"
-				/>
-			</button>
-			<text v-if="village.cover && !imageFailed" class="recommend-photo-credit">{{
-				imageLabel(village.provenance, village.sourceType)
-			}}</text>
-		</view>
-		<view class="recommend-card-info" @click="$emit('open')">
-			<text class="recommend-card-name">{{ village.name }}</text>
-			<button
-				class="recommend-card-favorite body-favorite"
-				:disabled="busy"
-				:aria-label="`${saved ? '取消收藏' : '收藏'}${village.name}`"
-				:aria-pressed="saved"
-				@click.stop="$emit('favorite')"
-			>
-				<image
-					:src="
-						saved ? '/static/recommend/heart-active.png' : '/static/recommend/heart.png'
-					"
-					mode="aspectFit"
-				/>
-			</button>
-			<view class="recommend-card-address"
-				><image src="/static/discovery/pin.png" mode="aspectFit" /><text>{{
-					village.address || '地区待补充'
-				}}</text></view
-			>
-			<text v-if="village.subtitle" class="recommend-card-brief">{{ village.subtitle }}</text>
-			<view class="recommend-card-footer">
-				<view class="recommend-card-tags"
-					><text v-for="tag in tagNames(village.tagIds).slice(0, 3)" :key="tag">{{
-						tag
-					}}</text></view
-				>
-				<view class="recommend-card-price" :class="{ unknown: !costKnown }"
-					><text class="price-amount">{{ costText(village.averageCost) }}</text
-					><text v-if="costKnown" class="price-unit"
-						>/{{ demoCost ? '人均示例' : '人均参考' }}</text
-					></view
-				>
-			</view>
-		</view>
-	</view>
-	<view
-		v-if="showExplanation"
-		class="recommend-explanation-mask"
-		@click="showExplanation = false"
-	>
-		<view
-			class="recommend-explanation"
-			role="dialog"
-			:aria-label="`${village.name}推荐依据`"
-			@click.stop
+	<view class="recommend-card-shell">
+		<RuiVillageCard
+			:village="cardData"
+			variant="featured"
+			:placeholder-src="fallbackCover"
+			:saved="saved"
+			:favorite-busy="busy"
+			:compared="compared"
+			@favorite="emit('favorite')"
+			@open="emit('open')"
 		>
-			<view class="explanation-heading"
-				><text>{{ village.name }} · 推荐依据</text
-				><button aria-label="关闭推荐依据" @click="showExplanation = false">
-					关闭
-				</button></view
-			>
-			<scroll-view scroll-y class="explanation-scroll">
-				<EcoBadge :village="village" :recommendation="recommendation" />
-				<text class="ecology-note">{{ ecology.note }}</text>
-				<RecommendationExplanation
-					:village="village"
-					:recommendation="recommendation"
-					:preferences="preferences"
-				/>
-				<button class="explanation-action" @click="$emit('open')">
-					查看详情与生态评价 →
-				</button>
-				<button
-					class="explanation-action"
-					:aria-pressed="compared"
-					@click="$emit('compare')"
-				>
-					{{ compared ? '已加入对比 · 取消' : '加入乡村对比' }}
-				</button>
-			</scroll-view>
-		</view>
+			<template #details>
+				<view class="recommend-card-detail">
+					<view class="recommend-card-bar">
+						<view class="recommend-card-bar__left">
+							<view v-if="matchScore !== null" class="recommend-score-pill">
+								<text class="recommend-card-score__label">推荐参考</text>
+								<text class="recommend-card-score__value">{{ matchScore }} 分</text>
+							</view>
+							<text v-if="reasonSummary" class="recommend-card-bar__reason">
+								{{ reasonSummary }}
+							</text>
+						</view>
+						<view class="recommend-card-bar__actions">
+							<button
+								class="recommend-compare-btn"
+								:class="{ 'is-selected': compared }"
+								:aria-pressed="compared"
+								:aria-label="`${compared ? '移出对比' : '加入对比'}${village.name}`"
+								@click.stop="emit('compare')"
+							>
+								{{ compared ? '已选' : '+ 对比' }}
+							</button>
+							<button
+								class="recommend-basis-btn"
+								aria-label="查看推荐依据"
+								@click.stop="emit('explain')"
+							>
+								<text>推荐依据 ›</text>
+							</button>
+						</view>
+					</view>
+				</view>
+			</template>
+		</RuiVillageCard>
 	</view>
 </template>
+
 <style scoped lang="scss">
-.recommend-village-card {
-	border: 1rpx solid #edeee3;
-	border-radius: 28rpx;
-	overflow: hidden;
-	background: #fffef9;
-	margin-bottom: 32rpx;
+@use 'sass:map';
+@use '../styles/design-system.tokens' as ds;
+
+.recommend-card-shell {
+	margin-bottom: map.get(ds.$rui-spacing-rpx, 32);
 }
-.recommend-card-photo {
-	height: 190rpx;
-	position: relative;
+.recommend-card-detail {
+	min-width: 0;
 }
-.recommend-eco-pill {
-	position: absolute;
-	left: 28rpx;
-	top: 22rpx;
-	max-width: calc(100% - 132rpx);
-	margin: 0;
-	padding: 8rpx 20rpx;
-	border-radius: 36rpx;
-	background: #fffef9;
-	color: #224832;
-	font-size: 26rpx;
-	font-weight: 600;
-	line-height: 1.4;
-	text-align: left;
-	overflow-wrap: anywhere;
-}
-.recommend-card-favorite {
+.recommend-card-bar {
 	display: flex;
 	align-items: center;
-	justify-content: center;
-	width: 88rpx;
-	height: 88rpx;
-	padding: 0;
-	margin: 0;
-	background: transparent;
-	position: absolute;
-	right: 8rpx;
-	border-radius: 0;
-}
-.recommend-card-favorite image {
-	width: 44rpx;
-	height: 44rpx;
-}
-.photo-favorite {
-	top: 10rpx;
-}
-.photo-favorite image {
-	filter: drop-shadow(0 1rpx 2rpx rgba(0, 0, 0, 0.24));
-}
-.body-favorite {
-	top: 8rpx;
-}
-.recommend-photo-credit {
-	position: absolute;
-	left: 24rpx;
-	right: 24rpx;
-	bottom: 8rpx;
-	font-size: 20rpx;
-	line-height: 1.4;
-	color: #fffef9;
-	text-shadow: 0 1rpx 4rpx #193e2b;
-}
-.recommend-card-info {
-	position: relative;
-	display: flex;
-	flex-direction: column;
-	min-height: 252rpx;
-	padding: 18rpx 32rpx 20rpx;
-}
-.recommend-card-name {
-	display: block;
-	padding-right: 60rpx;
-	color: #182e21;
-	font-size: 36rpx;
-	font-weight: 600;
-	line-height: 1.4;
-	overflow-wrap: anywhere;
-}
-.recommend-card-address {
-	display: flex;
-	align-items: flex-start;
-	gap: 6rpx;
-	padding-right: 48rpx;
-	font-size: 28rpx;
-	line-height: 1.5;
-	color: #8a9083;
-}
-.recommend-card-address image {
-	width: 24rpx;
-	height: 28rpx;
-	margin-top: 6rpx;
-	flex-shrink: 0;
-}
-.recommend-card-address text {
-	min-width: 0;
-	overflow-wrap: anywhere;
-}
-.recommend-card-brief {
-	display: block;
-	font-size: 28rpx;
-	line-height: 1.5;
-	color: #8a9083;
-	margin-top: 2rpx;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-.recommend-card-footer {
-	display: flex;
-	align-items: flex-end;
 	justify-content: space-between;
-	gap: 12rpx;
-	padding-top: 0;
-	margin-top: auto;
+	gap: 14rpx;
+	padding: 4rpx 0 0;
+	background: transparent;
 }
-.recommend-card-tags {
+.recommend-card-bar__left {
 	flex: 1;
 	min-width: 0;
 	display: flex;
-	flex-wrap: wrap;
-	gap: 8rpx;
+	align-items: center;
+	gap: 12rpx;
 }
-.recommend-card-tags text {
-	background: #e8eedc;
-	color: #52634a;
-	border-radius: 8rpx;
-	padding: 6rpx 16rpx;
-	font-size: 26rpx;
-	line-height: 1.4;
-}
-.recommend-card-price {
+.recommend-score-pill {
 	flex-shrink: 0;
-	text-align: right;
-	max-width: 42%;
-	color: #24563e;
+	display: inline-flex;
+	align-items: baseline;
+	gap: 6rpx;
+	padding: 4rpx 14rpx;
+	border-radius: 999rpx;
+	background: #f2f3f5;
+}
+.recommend-card-score__label {
+	font-size: 21rpx;
+	color: #86909c;
+}
+.recommend-card-score__value {
+	font-size: 25rpx;
+	font-weight: 700;
+	color: #1e4d3b;
 	font-variant-numeric: tabular-nums;
 }
-.price-amount {
-	display: block;
-	font-size: 34rpx;
-	line-height: 1.3;
-	font-weight: 600;
-	overflow-wrap: anywhere;
+.recommend-card-bar__reason {
+	flex: 1;
+	min-width: 0;
+	font-size: 23rpx;
+	color: #86909c;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
-.price-unit {
-	display: block;
-	font-size: 22rpx;
-	line-height: 1.5;
-	color: #8a9083;
-}
-.unknown .price-amount {
-	font-size: 26rpx;
-	font-weight: 400;
-	color: #7e8778;
-}
-.recommend-explanation-mask {
-	position: fixed;
-	inset: 0;
-	z-index: 1002;
-	display: flex;
-	align-items: flex-end;
-	background: rgba(20, 40, 27, 0.3);
-}
-.recommend-explanation {
-	width: 100%;
-	max-height: 82vh;
-	background: #fffef9;
-	padding: 24rpx 32rpx calc(24rpx + env(safe-area-inset-bottom));
-	border-radius: 28rpx 28rpx 0 0;
-}
-.explanation-heading {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 16rpx;
-	color: #193e2b;
-	font-size: 32rpx;
-	font-weight: 600;
-}
-.explanation-heading button {
-	background: transparent;
-	margin: 0;
-	padding: 12rpx 0 12rpx 24rpx;
-	font-size: 28rpx;
-	color: #24563e;
+.recommend-card-bar__actions {
 	flex-shrink: 0;
+	display: inline-flex;
+	align-items: center;
+	gap: 10rpx;
 }
-.explanation-scroll {
-	height: 60vh;
-	max-height: 65vh;
-}
-.ecology-note {
-	display: block;
-	margin: 16rpx 0;
-	font-size: 26rpx;
-	line-height: 1.6;
-	color: #64715f;
-}
-.explanation-action {
-	background: #edf1e4;
-	color: #24563e;
-	width: 100%;
-	margin: 16rpx 0 0;
-	padding: 16rpx 24rpx;
-	border-radius: 16rpx;
-	line-height: 1.5;
-	font-size: 28rpx;
-}
-.recommend-card-favorite::after,
-.recommend-eco-pill::after,
-.explanation-heading button::after,
-.explanation-action::after {
+.recommend-compare-btn {
+	flex-shrink: 0;
+	margin: 0;
+	padding: 6rpx 16rpx;
 	border: 0;
+	border-radius: 999rpx;
+	background: #f2f3f5;
+	color: #1d2129;
+	font-size: 22rpx;
+	font-weight: 600;
+	line-height: 1.3;
+	white-space: nowrap;
+	transition:
+		background-color var(--dur-fast, 150ms) ease,
+		color var(--dur-fast, 150ms) ease,
+		border-color var(--dur-fast, 150ms) ease;
+}
+.recommend-compare-btn::after {
+	border: 0;
+}
+.recommend-compare-btn.is-selected {
+	border-color: #1e4d3b;
+	background: #1e4d3b;
+	color: #ffffff;
+}
+.recommend-basis-btn {
+	flex-shrink: 0;
+	margin: 0;
+	padding: 6rpx 12rpx;
+	border: 0;
+	border-radius: 999rpx;
+	background: transparent;
+	color: #1e4d3b;
+	font-size: 22rpx;
+	font-weight: 600;
+	line-height: 1.3;
+	transition:
+		transform var(--dur-fast, 150ms) var(--ease-out-expo, cubic-bezier(0.22, 1, 0.36, 1)),
+		background-color var(--dur-fast, 150ms) ease;
+}
+.recommend-basis-btn:active {
+	transform: scale(0.97);
+}
+.recommend-basis-btn::after {
+	border: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+	.recommend-basis-btn {
+		transition: none !important;
+	}
 }
 </style>

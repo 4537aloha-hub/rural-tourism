@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { tagNames } from '../config/tourism';
 import { useSessionStore } from '../stores/session';
 import { openVillage } from '../utils/navigation';
@@ -7,18 +7,23 @@ import type { Preferences, Recommendation, Village } from '../types/tourism';
 import RecommendationExplanation from './RecommendationExplanation.vue';
 import ContentImage from './ContentImage.vue';
 import EcoBadge from './EcoBadge.vue';
-import { imageLabel } from '../utils/provenance';
-import { costText } from '../utils/villageData';
+import { costText, isDemoVillage, villageFallbackCover, villageLocationText } from '../utils/villageData';
 import { useComparisonStore } from '../stores/comparison';
+import { hasAverageCost } from '../utils/villageDetailPresentation';
 import DiscoveryVillageCard from './DiscoveryVillageCard.vue';
 import RecommendVillageCard from './RecommendVillageCard.vue';
+import RuiVillageCard from './design-system/RuiVillageCard.vue';
+import { discoveryCardData } from '../utils/discoveryPresentation';
 const props = defineProps<{
 	village: Village;
 	recommendation?: Recommendation;
 	recommendationPreferences?: Preferences | null;
 	compact?: boolean;
 	// 仅发现/推荐页显式启用；其他页面维持原有结构。
-	presentation?: 'discover' | 'recommend' | 'reference-discover' | 'reference-recommend';
+	presentation?: 'discover' | 'recommend' | 'reference-discover' | 'reference-recommend' | 'home';
+}>();
+const emit = defineEmits<{
+	explain: [payload: { village: Village; recommendation?: Recommendation }];
 }>();
 const session = useSessionStore();
 const comparison = useComparisonStore();
@@ -32,6 +37,11 @@ function toggleComparison() {
 	});
 }
 const imageFailed = ref(false);
+const location = computed(() => villageLocationText(props.village));
+const tags = computed(() => tagNames(props.village.tagIds).slice(0, 3));
+const hasCost = computed(() => hasAverageCost(props.village.averageCost));
+const homeCardData = computed(() => discoveryCardData(props.village, props.recommendation));
+const fallbackCover = computed(() => villageFallbackCover(props.village));
 watch(
 	() => props.village.cover,
 	() => {
@@ -58,8 +68,17 @@ async function favorite() {
 }
 </script>
 <template>
+	<RuiVillageCard
+		v-if="presentation === 'home'"
+		:village="homeCardData"
+		:saved="session.favoriteIds.includes(village.id)"
+		:favorite-busy="session.pendingFavorites.includes(village.id)"
+		:placeholder-src="fallbackCover"
+		@favorite="favorite"
+		@open="openVillage(village.id)"
+	/>
 	<DiscoveryVillageCard
-		v-if="presentation === 'reference-discover'"
+		v-else-if="presentation === 'reference-discover'"
 		:village="village"
 		:recommendation="recommendation"
 		:saved="session.favoriteIds.includes(village.id)"
@@ -78,21 +97,18 @@ async function favorite() {
 		@favorite="favorite"
 		@open="openVillage(village.id)"
 		@compare="toggleComparison"
+		@explain="emit('explain', { village, recommendation })"
 	/>
 	<view v-else class="village-card" :class="{ compact, 'travel-card': presentation }">
-		<view class="card-photo" @click="openVillage(village.id)">
+		<view class="card-photo" :class="{ 'no-image': !village.cover || imageFailed }" @click="openVillage(village.id)">
 			<ContentImage
 				:src="village.cover"
 				:label="`${village.name}封面`"
+				:show-placeholder-text="false"
+				:placeholder-src="fallbackCover"
 				class="cover-image"
 				@error="imageFailed = true"
 			/>
-			<view v-if="village.cover && !imageFailed" class="photo-label">{{
-				imageLabel(village.provenance, village.sourceType)
-			}}</view>
-			<view v-if="!presentation" class="eco-pill"
-				><EcoBadge :village="village" :recommendation="recommendation"
-			/></view>
 		</view>
 		<view v-if="!presentation" class="card-body">
 			<view class="row-between"
@@ -106,21 +122,22 @@ async function favorite() {
 					{{ session.favoriteIds.includes(village.id) ? '♥' : '♡' }}
 				</button></view
 			>
-			<text class="card-subtitle" @click="openVillage(village.id)">{{
-				village.subtitle
+			<view class="card-eco"><EcoBadge :village="village" :recommendation="recommendation" /></view>
+			<text v-if="village.subtitle?.trim()" class="card-subtitle" @click="openVillage(village.id)">{{
+				village.subtitle.trim()
 			}}</text>
-			<view class="tag-row"
-				><text v-for="tag in tagNames(village.tagIds).slice(0, 3)" :key="tag" class="tag">{{
+			<view v-if="tags.length" class="tag-row"
+				><text v-for="tag in tags" :key="tag" class="tag">{{
 					tag
 				}}</text></view
 			>
 			<view class="card-footer" @click="openVillage(village.id)"
-				><text class="cost"
+				><text v-if="hasCost" class="cost"
 					>{{ costText(village.averageCost)
-					}}<text v-if="village.averageCost !== null" class="cost-label">
+					}}<text class="cost-label">
 						/
 						{{
-							village.provenance?.kind === 'demo' || village.sourceType === 'demo'
+							isDemoVillage(village)
 								? '人均示例'
 								: '人均参考'
 						}}</text
@@ -157,8 +174,8 @@ async function favorite() {
 					{{ session.favoriteIds.includes(village.id) ? '♥' : '♡' }}
 				</button>
 			</view>
-			<text class="travel-address">{{ village.address || '地区待补充' }}</text>
-			<text v-if="village.subtitle" class="travel-brief">{{ village.subtitle }}</text>
+			<text v-if="location" class="travel-address">{{ location }}</text>
+			<text v-if="village.subtitle?.trim()" class="travel-brief">{{ village.subtitle.trim() }}</text>
 			<view class="travel-ecology"
 				><EcoBadge :village="village" :recommendation="recommendation"
 			/></view>
@@ -169,12 +186,12 @@ async function favorite() {
 				:preferences="recommendationPreferences"
 				concise
 			/>
-			<text v-if="presentation === 'recommend'" class="travel-price"
+			<text v-if="presentation === 'recommend' && hasCost" class="travel-price"
 				>{{ costText(village.averageCost)
-				}}<text v-if="village.averageCost !== null" class="travel-price-unit">
+				}}<text class="travel-price-unit">
 					/
 					{{
-						village.provenance?.kind === 'demo' || village.sourceType === 'demo'
+						isDemoVillage(village)
 							? '人均示例'
 							: '人均参考'
 					}}</text
@@ -239,27 +256,16 @@ async function favorite() {
 	height: 330rpx; // 11R-A 保留已有比例，后续阶段逐页确认。
 	background: t.$color-placeholder;
 }
+.card-photo.no-image,
+.travel-card .card-photo.no-image {
+	height: 176rpx;
+}
 .cover-image {
 	width: 100%;
 	height: 100%;
 }
-.photo-label {
-	position: absolute;
-	left: t.$space-1;
-	bottom: t.$space-1;
-	max-width: calc(100% - 32rpx);
-	font-size: t.$font-micro;
-	line-height: 1.5;
-	color: t.$color-surface-white;
-	background: rgba(38, 59, 48, 0.72);
-	padding: 4rpx t.$space-half;
-	border-radius: t.$radius-tag;
-}
-.eco-pill {
-	position: absolute;
-	top: t.$space-1;
-	left: t.$space-1;
-	max-width: calc(100% - 32rpx);
+.card-eco {
+	margin-top: t.$space-half;
 }
 .card-body {
 	padding: 24rpx;
