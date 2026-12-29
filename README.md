@@ -31,21 +31,35 @@
 
 ### 移动端（微信小程序 / H5）
 
-支持首页发现与分类筛选、基于偏好与生态评分的智能推荐，以及包含生态环境指标与资源详情的乡村介绍页：
+覆盖首页发现、智能推荐、地图探索、乡村详情、AI 生态旅游助手与个人中心等核心页面：
 
 <table>
   <tr>
     <td align="center" width="33%">
-      <img src="docs/images/mini-discovery.png" alt="移动端发现首页" width="100%" /><br />
+      <img src="docs/images/mini-discovery.jpg" alt="移动端首页发现" width="100%" /><br />
       <sub>首页发现</sub>
     </td>
     <td align="center" width="33%">
-      <img src="docs/images/mini-recommend.png" alt="移动端智能推荐" width="100%" /><br />
+      <img src="docs/images/mini-recommend.jpg" alt="移动端智能推荐" width="100%" /><br />
       <sub>智能推荐</sub>
     </td>
     <td align="center" width="33%">
-      <img src="docs/images/mini-detail.png" alt="移动端乡村详情" width="100%" /><br />
-      <sub>乡村详情与生态指标</sub>
+      <img src="docs/images/mini-map.jpg" alt="移动端地图探索" width="100%" /><br />
+      <sub>地图探索</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/images/mini-detail.jpg" alt="移动端乡村详情" width="100%" /><br />
+      <sub>乡村详情</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/images/mini-ai.png" alt="AI 生态旅游助手" width="100%" /><br />
+      <sub>AI 生态旅游助手</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/images/mini-profile.jpg" alt="移动端个人中心" width="100%" /><br />
+      <sub>个人中心</sub>
     </td>
   </tr>
 </table>
