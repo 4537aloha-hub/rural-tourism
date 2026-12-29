@@ -8,6 +8,79 @@
 
 10A 历史快照包含 10 个演示乡村和 6 个真实浙江乡村（ID 11～16）；这不是当前数据库实时查询。真实乡村缺少可靠坐标、费用、生态指标或图片授权时保留缺失状态；不能把演示评分当作真实生态评价。
 
+## 系统架构
+
+系统采用前后端分离的多端单体服务架构，由 **uni-app 移动端（小程序 / H5）**、**Vue 3 管理后台** 与 **Node.js + Express 后端** 组成，并通过 MySQL 8.0+ 与本地静态资源目录完成数据持久化，同时对接 AgentFlow Studio、腾讯位置服务与微信登录等外部能力。
+
+```mermaid
+flowchart TB
+  subgraph Client["客户端层"]
+    MP["移动端 mini-program<br/>uni-app · Vue 3 · Pinia · TS<br/>微信小程序 / H5<br/>发现 · 推荐 · 地图 · 对比 · 行程 · AI 助手"]
+    Admin["管理后台 admin-web<br/>Vue 3 · Vite · Element Plus · Pinia<br/>概览 · 乡村编辑 · 生态评分 · 数据导入 · 审核"]
+  end
+
+  subgraph Edge["接入与代理层"]
+    Proxy["Nginx / 反向代理<br/>HTTPS 终止 · 静态托管 · CORS<br/>SSE 流式透传（X-Accel-Buffering: no）"]
+  end
+
+  subgraph App["应用服务层（server · Node.js + Express 5 + TypeScript + Zod）"]
+    Auth["认证与权限<br/>JWT · bcryptjs · 限流<br/>微信登录 / 管理员 RBAC"]
+    Tourism["乡村与旅行服务<br/>检索 · 详情 · 对比 · 地图<br/>收藏 · 足迹 · 行程 · 纠错"]
+    EcoRec["生态评分与推荐引擎<br/>生态指标标准化 &amp; 评分审计<br/>偏好匹配 · 生态主题推荐"]
+    Gov["后台治理与数据导入<br/>批量导入 · 地理补全<br/>数据质量巡检 · 溯源审核"]
+    AiProxy["AI 流式代理<br/>/api/ai/chat/stream<br/>SSE 透传 &amp; 轮询分片降级"]
+  end
+
+  subgraph External["外部服务与 AI 层"]
+    AgentFlow["AgentFlow Studio<br/>已发布 AI 工作流 / RAG 知识库"]
+    TencentMap["腾讯位置服务 API<br/>地理编码 / 周边 POI（GCJ-02）"]
+    Wechat["微信开放平台<br/>jscode2session 身份换取"]
+  end
+
+  subgraph Storage["数据存储层"]
+    MySQL[("MySQL 8.0+（mysql2 连接池）<br/>乡村/资源 · 生态评分历史 · 推荐快照<br/>行程/收藏/评价 · 溯源与 CHECK 约束")]
+    Uploads[("本地静态资源存储<br/>server/uploads/avatars &amp; villages<br/>/api/uploads/* 静态缓存分发")]
+  end
+
+  MP -- "HTTPS REST / JSON" --> Proxy
+  MP -. "HTTPS SSE（流式对话）" .-> Proxy
+  Admin -- "HTTPS REST / JSON" --> Proxy
+
+  Proxy -- "HTTP 转发（trust proxy）" --> Auth
+  Proxy -- "HTTP 转发" --> Tourism
+  Proxy -- "HTTP 转发" --> EcoRec
+  Proxy -- "HTTP 转发" --> Gov
+  Proxy -. "SSE 零缓冲透传" .-> AiProxy
+
+  Auth -- "HTTPS" --> Wechat
+  Gov -- "HTTPS GET" --> TencentMap
+  AiProxy -. "HTTPS / SSE（x-api-key）" .-> AgentFlow
+
+  Auth --> MySQL
+  Tourism --> MySQL
+  EcoRec --> MySQL
+  Gov --> MySQL
+  Tourism -- "图片资源" --> Uploads
+  Gov -- "资源维护" --> Uploads
+
+  classDef client fill:#ECFDF5,stroke:#10B981,color:#065F46
+  classDef edge fill:#F1F5F9,stroke:#64748B,color:#1E293B
+  classDef app fill:#EFF6FF,stroke:#3B82F6,color:#1E3A8A
+  classDef external fill:#FFFBEB,stroke:#D97706,color:#92400E
+  classDef storage fill:#F8FAFC,stroke:#475569,color:#0F172A
+
+  class MP,Admin client
+  class Proxy edge
+  class Auth,Tourism,EcoRec,Gov,AiProxy app
+  class AgentFlow,TencentMap,Wechat external
+  class MySQL,Uploads storage
+```
+
+### 核心链路说明
+
+- **生态评分与智能推荐链路**：管理后台维护各乡村的原始生态指标、资料来源与审核状态，后端通过 `algorithms/environmentScore` 与 `services/evaluation` 按规则完成标准化计算并写入评分历史审计表；用户端发起推荐请求时，推荐引擎结合用户旅游偏好、距离/预算约束与生态评分结果（`algorithms/recommendation`、`services/ecoExperienceRecommendation`）生成可解释的推荐列表与推荐快照，并持久化至 MySQL 以支持历史回溯与软删除。
+- **AI 助手 SSE 流式对话链路**：移动端（`pages-sub/ai-assistant`）向 `/api/ai/chat/stream` 发起流式请求，后端 `routes/ai.ts` 设置 `text/event-stream` 与 `X-Accel-Buffering: no` 响应头，经反向代理零缓冲透传；`services/agentFlow.ts` 携带服务端密钥调用外部 **AgentFlow Studio** 已发布工作流与 RAG 知识库（优先透传上游 SSE 增量，若上游为异步非流式响应则自动轮询并分片输出），移动端通过兼容微信小程序的 `utils/sse.ts` UTF-8 流式解码器实时渲染 Markdown 回复。
+
 ## 环境与目录
 
 - 验证基线：Windows PowerShell、Node.js 24.18.0、pnpm 10.30.3、MySQL 8.0.45；Node 约束 `>=22.12.0 <25`，MySQL 需支持强制执行 CHECK（至少 8.0.16）。
