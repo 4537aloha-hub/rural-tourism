@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 320" width="1060" height="320" role="img" aria-label="Rural Tourism 系统架构图（浅色模式）">
+  <defs>
+    <style>
+      .canvas { fill: #FFFFFF; }
+      .group-box { fill: #FAFAFA; stroke: #E4E4E7; stroke-width: 1; stroke-dasharray: 4 4; }
+      .group-title { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; font-weight: 600; fill: #71717A; letter-spacing: 0.5px; }
+      .card { fill: #FFFFFF; stroke: #D4D4D8; stroke-width: 1; }
+      .card-title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 14px; font-weight: 600; fill: #09090B; }
+      .card-tag { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; fill: #52525B; }
+      .card-desc { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 11.5px; fill: #71717A; }
+      .edge { fill: none; stroke: #71717A; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; }
+      .edge-accent { fill: none; stroke: #2563EB; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; }
+      .label-mask { fill: #FFFFFF; }
+      .label-mask-group { fill: #FAFAFA; }
+      .edge-label { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 11px; font-weight: 500; fill: #52525B; }
+      .edge-label-accent { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 11px; font-weight: 500; fill: #2563EB; }
+      .dot { fill: #2563EB; }
+      .dot-muted { fill: #A1A1AA; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1.5 2 L 8 5 L 1.5 8 z" fill="#71717A" />
+    </marker>
+    <marker id="arrow-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1.5 2 L 8 5 L 1.5 8 z" fill="#2563EB" />
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect class="canvas" x="0" y="0" width="1060" height="320" />
+
+  <!-- ================= MIDDLE GROUP: BACKEND ================= -->
+  <rect class="group-box" x="298" y="20" width="452" height="280" rx="10" />
+  <text class="group-title" x="318" y="39">Backend Runtime</text>
+
+  <!-- ================= LEFT: CLIENTS ================= -->
+  <!-- mini-program -->
+  <rect class="card" x="20" y="52" width="206" height="84" rx="8" />
+  <circle class="dot" cx="36" cy="79" r="3.5" />
+  <text class="card-title" x="48" y="84">mini-program</text>
+  <text class="card-desc" x="36" y="110">uni-app · Vue 3 · 小程序 / H5</text>
+
+  <!-- admin-web -->
+  <rect class="card" x="20" y="184" width="206" height="84" rx="8" />
+  <circle class="dot" cx="36" cy="211" r="3.5" />
+  <text class="card-title" x="48" y="216">admin-web</text>
+  <text class="card-desc" x="36" y="242">Vue 3 · Vite · Element Plus</text>
+
+  <!-- ================= MIDDLE CARDS ================= -->
+  <!-- server -->
+  <rect class="card" x="318" y="52" width="412" height="84" rx="8" />
+  <circle class="dot" cx="334" cy="79" r="3.5" />
+  <text class="card-title" x="346" y="84">server</text>
+  <text class="card-tag" x="714" y="83" text-anchor="end">Express 5 · TypeScript · Zod</text>
+  <text class="card-desc" x="334" y="110">认证 RBAC · 乡村检索 · 行程收藏 · 后台治理</text>
+
+  <!-- 生态评分 & 推荐 -->
+  <rect class="card" x="318" y="184" width="196" height="84" rx="8" />
+  <circle class="dot-muted" cx="334" cy="211" r="3.5" />
+  <text class="card-title" x="346" y="216">生态评分与推荐引擎</text>
+  <text class="card-desc" x="334" y="242">指标标准化 · 偏好匹配 · 快照</text>
+
+  <!-- AI 流式代理 -->
+  <rect class="card" x="534" y="184" width="196" height="84" rx="8" />
+  <circle class="dot" cx="550" cy="211" r="3.5" />
+  <text class="card-title" x="562" y="216">AI 流式代理</text>
+  <text class="card-desc" x="550" y="242">SSE 零缓冲透传 · 分片降级</text>
+
+  <!-- ================= RIGHT CARDS ================= -->
+  <!-- MySQL & Uploads -->
+  <rect class="card" x="822" y="52" width="218" height="84" rx="8" />
+  <circle class="dot-muted" cx="838" cy="79" r="3.5" />
+  <text class="card-title" x="850" y="84">MySQL 8.0+ &amp; Uploads</text>
+  <text class="card-desc" x="838" y="110">业务数据 · 评分审计 · 静态图库</text>
+
+  <!-- External Services -->
+  <rect class="card" x="822" y="184" width="218" height="84" rx="8" />
+  <circle class="dot-muted" cx="838" cy="211" r="3.5" />
+  <text class="card-title" x="850" y="216">External Services</text>
+  <text class="card-desc" x="838" y="242">AgentFlow · 腾讯位置 · 微信登录</text>
+
+  <!-- ================= EDGES & MASKED LABELS ================= -->
+  <!-- 1. mini-program -> server (REST / SSE) -->
+  <line class="edge-accent" x1="226" y1="94" x2="314" y2="94" marker-end="url(#arrow-accent)" />
+  <text class="edge-label-accent" x="270" y="84" text-anchor="middle">REST / SSE</text>
+
+  <!-- 2. admin-web -> server (REST API) -->
+  <path class="edge" d="M 226 226 H 254 Q 262 226 262 218 V 122 Q 262 114 270 114 H 314" marker-end="url(#arrow)" />
+  <rect class="label-mask" x="228" y="160" width="68" height="20" rx="4" />
+  <text class="edge-label" x="262" y="174" text-anchor="middle">REST API</text>
+
+  <!-- 3. server -> 生态评分与推荐引擎 -->
+  <line class="edge" x1="416" y1="136" x2="416" y2="180" marker-end="url(#arrow)" />
+  <rect class="label-mask-group" x="380" y="148" width="72" height="20" rx="4" />
+  <text class="edge-label" x="416" y="162" text-anchor="middle">计算与排序</text>
+
+  <!-- 4. server -> AI 流式代理 -->
+  <line class="edge-accent" x1="632" y1="136" x2="632" y2="180" marker-end="url(#arrow-accent)" />
+  <rect class="label-mask-group" x="600" y="148" width="64" height="20" rx="4" />
+  <text class="edge-label-accent" x="632" y="162" text-anchor="middle">流式对话</text>
+
+  <!-- 5. server <-> MySQL 8.0+ & Uploads -->
+  <line class="edge" x1="734" y1="94" x2="818" y2="94" marker-start="url(#arrow)" marker-end="url(#arrow)" />
+  <text class="edge-label" x="776" y="84" text-anchor="middle">读写 &amp; 资源</text>
+
+  <!-- 6. server -> External Services (鉴权 & 地图) -->
+  <path class="edge" d="M 730 114 H 768 Q 776 114 776 122 V 148 Q 776 156 784 156 H 923 Q 931 156 931 164 V 180" marker-end="url(#arrow)" />
+  <rect class="label-mask" x="816" y="146" width="76" height="20" rx="4" />
+  <text class="edge-label" x="854" y="160" text-anchor="middle">鉴权 &amp; 地图</text>
+
+  <!-- 7. AI 流式代理 -> External Services (SSE / RAG) -->
+  <line class="edge-accent" x1="730" y1="226" x2="818" y2="226" marker-end="url(#arrow-accent)" />
+  <text class="edge-label-accent" x="774" y="216" text-anchor="middle">SSE / RAG</text>
+</svg>

@@ -1,19 +1,24 @@
-# 增量迁移说明
+# 数据库增量迁移说明
 
-当前结构版本：001～012。文件清单和对象说明见 ../../docs/数据库设计.md；执行入口为 ../src/scripts/database.ts，实际迁移实现以项目代码为准。
+本目录包含 MySQL 8.0+ 数据库结构与数据的增量迁移 SQL 脚本（`001`～`014`），执行入口为 `server/src/scripts/database.ts`。
 
-已有业务库正常启动不需要运行迁移或 seed。10A 已只读验证业务库 001～012 记录、SHA-256 与结构；独立测试库仍只有 001～009，后续升级验证尚未完成。
+## 常用命令
 
-仅在获得目标库变更授权并完成备份后，使用：
+在项目根目录执行：
 
-```powershell
-Set-Location D:\FrontDemo\rural-tourism
+```bash
+# 检查数据库连通性与配置
 pnpm --filter @rural-tourism/server db:check
+
+# 按版本号顺序执行未应用的增量迁移
 pnpm --filter @rural-tourism/server db:migrate
+
+# （仅本地开发）写入演示基础数据
+pnpm --filter @rural-tourism/server db:seed
 ```
 
-db:check 是连通性/配置检查，不能代替完整结构验收；db:migrate 只跳过已登记且校验和一致的版本。不可修改已应用文件或手工删除迁移记录来强制重跑。
+## 注意事项
 
-MySQL 多条 DDL 不具备普通事务整体回滚保证。011 可能部分完成，遇错立即停止，比对实际字段、CHECK 和记录；不得反复执行或通过 DROP 清理。012 仅放宽三个乡村字段的空值约束，未知数据不得用 0 补齐。
-
-本文命令为运维说明，10B 未执行。禁止将 db:seed 或完整导入脚本作为生产初始化步骤。迁移失败恢复见 ../../docs/数据库备份与恢复指南.md。
+- `db:migrate` 会校验已登记迁移文件的 SHA-256 校验和，请勿修改已应用的历史迁移文件。
+- MySQL 对部分 DDL 不支持事务整体回滚，执行生产变更前请先完成数据库备份。
+- 生产环境禁止直接运行 `db:seed`。
